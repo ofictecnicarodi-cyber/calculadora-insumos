@@ -79,4 +79,9 @@ eq('viajes',get(r,'Viajes').comprar,2,0);
 // 18) Ceramica 60x120 rectangular + zocalo
 r=C.M.ceramica({largo:4,ancho:5,pieza:'60x120',m2Caja:1.44,zocalo:18,zocaloAlto:10},S);
 eq('piezas 60x120',get(r,'Piezas de cer').comprar,Math.ceil(22/0.72-1e-9),0); eq('zocalo piezas',get(r,'Piezas para z').cant,18*1.1/(12*0.6),1e-9);
+// 19) Analisis de las bases: P27 AP-003 x 10 m2 con desglose
+var B=require('./bases.js');var ap3=B.BASES.filter(function(x){return x.b==='P27'&&x.c==='AP-003';})[0];
+r=C.M.analisisBase(ap3,10,true,B.BASES_SUB);
+eq('AP-003 bloques',get(r,'Bloque').cant,130,1e-9); eq('AP-003 cemento',get(r,'Cemento gris').cant,0.416*11.51+0.934*6.4,1e-6);
+eq('bases cargadas',B.BASES.length,1126,0);
 console.log(fails? ('\nFALLAS: '+fails):'\nTodas las pruebas pasan'); process.exit(fails?1:0);

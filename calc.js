@@ -6,8 +6,11 @@
   var VARILLA_M = 9.144;        // varilla comercial de 30 pies
   // Masa lineal nominal de varilla corrugada (ASTM A615), kg/m
   var REBAR = { '3/8': 0.560, '1/2': 0.994, '5/8': 1.552, '3/4': 2.235, '1': 3.973 };
+  var DB = { '3/8': 0.00953, '1/2': 0.0127, '5/8': 0.01588, '3/4': 0.01905, '1': 0.0254 }; // diámetro nominal (m)
+  // Factores de esponjamiento (volumen suelto / volumen en banco), tabla de coeficientes de abundamiento
+  var ESPONJ = { arena: 1.11, tierra: 1.25, arcilla: 1.43, roca: 1.50 };
 
-  var VERSION = '3.0';
+  var VERSION = '3.1';
   var DEFAULTS = {
     empresa: 'Constructora Rodi', telefono: '', responsable: '', logo: '',
     // desperdicios (fracción)
@@ -229,6 +232,8 @@
     if (sE > 0) {
       var nE = up(L / sE) + 1;
       var per = 2 * (Math.max(0, b - 2 * r) + Math.max(0, h - 2 * r)) + 2 * S.ganchoEstribo;
+      var extMin = Math.max(6 * DB[inp.diamEst], 0.075);
+      if (S.ganchoEstribo < extMin) acc.assume('ACI 318-19 (tabla 25.3.2): el gancho de 135° del estribo Ø ' + inp.diamEst + '" pide una extensión recta mínima de ' + fmt(extMin * 100, 1) + ' cm más el doblez; el valor de Ajustes (' + S.ganchoEstribo * 100 + ' cm por extremo) puede quedar corto.');
       acero(acc, S, c * nE * per, inp.diamEst, 'Estribos: ' + c + ' × ' + nE + ' @ ' + sE + ' m × ' + fmt(per, 2) + ' m (recubrimiento ' + r * 100 + ' cm + 2 ganchos de ' + S.ganchoEstribo * 100 + ' cm)');
     }
     acc.assume('Recubrimiento ' + r * 100 + ' cm y gancho de estribo ' + S.ganchoEstribo * 100 + ' cm: editables en Ajustes.');
@@ -265,6 +270,7 @@
       if (inp.masilla !== false) { acc.add('mas', 'Masilla', 'gal', area * P.p27.masilla, 'ceil'); acc.note('Masilla = área × ' + P.p27.masilla + ' gal/m² (AP-015).'); }
       if (inp.sellador) { acc.add('sel', 'Pintura primer (1 mano)', 'gal', area * P.p27.primer, 'ceil'); acc.note('Primer = área × ' + P.p27.primer + ' gal/m² (AP-023).'); }
       acc.assume('Consumos del análisis P27 (AP-015, AP-079, AP-023); el 5 % de material gastable del análisis es un monto, no galones.');
+      acc.note('Contraste web: las fichas de pintura acrílica indican unos 30 m² por galón y por mano; el P27 equivale a ' + fmt(2 / P.p27.manos2, 1) + ' m²/gal por mano (más conservador, incluye desperdicio).');
     } else {
       acc.add('pin', 'Pintura acrílica', 'gal', area * manos * (1 + S.desp.pintura) / P.rend, 'ceil');
       if (inp.sellador) acc.add('sel', 'Sellador / primer (1 mano)', 'gal', area * (1 + S.desp.pintura) / P.selladorRend, 'ceil');
@@ -301,6 +307,7 @@
     acc.note('Área = ' + fmt(area, 2) + ' m² + ' + fmt(d * 100, 0) + ' % de desperdicio por cortes = ' + fmt(areaD, 2) + ' m².');
     acc.note('Pegatodo 0.25 fda, derretido 0.09 fda, separadores 0.35 fda y estopa 0.03 lb por m²: análisis P27 AP-011 (verificado contra la base).');
     acc.assume('Cajas: m² por caja según el producto (dato de la caja); en AMAU 12.30 el pegatodo es 0.14 fda/m², aquí se usa el P27.');
+    acc.note('Contraste web (fichas Sika): el adhesivo cerámico consume de 3 a 5.4 kg/m² con llana de 6 a 10 mm. El 0.25 fda/m² del P27 (≈ 5.7 kg/m² en funda de 50 lb) corresponde a llana de 10 mm o piezas grandes.');
     return acc.result();
   };
 
@@ -360,6 +367,7 @@
     if (inp.andamio) acc.add('and', 'Andamio', 'm²', area * R.andamio / b + (ml > 0 ? ml * E.andamio / E.base : 0));
     acc.add('mur', 'Muro liviano ' + caras + ' cara' + (caras > 1 ? 's' : '') + ' (área)', 'm²', area);
     acc.note('Área neta = ' + fmt(area, 2) + ' m². Consumos por m² = cantidades del análisis P27 AP-110 (muro de sheetrock 2 caras) ÷ ' + b + ' m².');
+    acc.note('Contraste con USG (web): por cada 1,000 pie² de plancha, 1,250 tornillos, unos 370 pie de cinta y unos 9 a 10 gal de masilla premezclada. La cinta del AP-110 coincide; la masilla del AP-110 es mayor (incluye 2 manos de masillado).');
     if (caras === 1) acc.assume('Muro de 1 cara: estructura completa y la mitad de planchas, tornillos de plancha, cinta y masilla de AP-110 (derivado, por confirmar).');
     if (inp.plancha === 'dens' || inp.plancha === 'mr') acc.assume('Se usan los mismos consumos de AP-110 para la plancha elegida (misma medida 4\'×8\').');
     return acc.result();
@@ -380,7 +388,7 @@
     acc.add('c4', 'Cross Tee 4\'', 'u', ct4 * (1 + d), 'ceil');
     acc.add('c2', 'Cross Tee 2\'', 'u', ct2 * (1 + d), 'ceil');
     acc.add('ang', 'Angular de pared 10\'', 'u', per / P.largoAng * (1 + d), 'ceil');
-    acc.add('alm', 'Alambre galvanizado para colgantes', 'm', colg * P.caida * (1 + d));
+    acc.add('alm', 'Alambre galvanizado calibre 12 para colgantes', 'm', colg * P.caida * (1 + d));
     acc.add('clL', 'Clavos tipo L (colgantes)', 'u', colg * (1 + d), 'ceil');
     acc.add('ful', 'Fulminantes', 'u', colg * (1 + d), 'ceil');
     acc.add('clv', 'Clavos para angular (funda)', 'funda', (per / 0.6) / 100 * (1 + d), 'ceil');
@@ -388,6 +396,7 @@
     acc.note('Plafones por cuadrícula completa con módulo real de ' + m + ' m' + (tipo === '2x4' ? ' × ' + fmt(2 * m, 4) + ' m (mejor orientación)' : '') + ': ' + n + ' u.');
     acc.note('Main Tee: ' + lineas + ' líneas cada ' + P.sepMain + ' m × ' + fmt(L, 2) + ' m ÷ ' + P.largoMain + ' m. Colgantes cada 4\': ' + colg + '.');
     acc.note('Alambre = colgantes × ' + P.caida + ' m (caída + amarre). Angular = perímetro ' + fmt(per, 2) + ' m ÷ ' + P.largoAng + ' m.');
+    acc.note('Coincide con la instalación de Armstrong: Main Tee cada 4\' (1.22 m), Cross Tee cada 2\' (0.61 m), colgante de alambre calibre 12 galvanizado cada 4\' sobre el Main Tee, y angular fijado cada 16" a 24".');
     acc.assume('Método del calculador de plafones corregido. Por confirmar: caída del alambre (' + P.caida + ' m) y desperdicio (' + fmt(d * 100, 0) + ' %).');
     return acc.result();
   };
@@ -423,7 +432,7 @@
   M.excavacion = function (inp, S) {
     var acc = new Acc(), R = S.relleno;
     var vol = num(inp.largo) * num(inp.ancho) * num(inp.prof), est = Math.min(num(inp.estructura), vol);
-    var vr = Math.max(0, vol - est), esp = num(inp.esponj), cap = num(inp.camion);
+    var vr = Math.max(0, vol - est), esp = ESPONJ[inp.suelo] || num(inp.esponj), cap = num(inp.camion);
     acc.add('exc', 'Excavación (volumen en banco)', 'm³', vol);
     acc.note('Excavación = ' + fmt(num(inp.largo), 2) + ' × ' + fmt(num(inp.ancho), 2) + ' × ' + fmt(num(inp.prof), 2) + ' = ' + fmt(vol, 3) + ' m³; relleno = excavación − estructura (' + fmt(est, 3) + ') = ' + fmt(vr, 3) + ' m³.');
     if (inp.caliche) {
@@ -436,13 +445,56 @@
       var suelto = bote * esp;
       acc.add('bot', 'Material a botar (suelto)', 'm³', suelto);
       if (cap > 0) acc.add('via', 'Viajes de camión (' + fmt(cap, 1) + ' m³)', 'viaje', suelto / cap, 'ceil');
-      acc.note('Material a botar = ' + fmt(bote, 3) + ' m³ × ' + esp + ' (esponjamiento indicado) = ' + fmt(suelto, 3) + ' m³.');
+      acc.note('Material a botar = ' + fmt(bote, 3) + ' m³ × ' + esp + (ESPONJ[inp.suelo] ? ' (esponjamiento de ' + inp.suelo + ', tabla de coeficientes de abundamiento)' : ' (esponjamiento indicado)') + ' = ' + fmt(suelto, 3) + ' m³.');
     } else acc.assume('Para calcular el bote y los viajes, indica el factor de esponjamiento del suelo y la capacidad del camión.');
     acc.assume('Si el relleno es con caliche se bota todo lo excavado; si es con material del sitio solo el volumen que ocupa la estructura.');
     return acc.result();
   };
 
+
+  // ---- Análisis de las bases (AMAU, P27, Pescozón, Fantino) ----
+  function tipoMezcla(nombre, base) {
+    var n = nombre.toLowerCase();
+    if (/ind|industrial|kg\/cm/.test(n)) return null;
+    if (/1\s*:\s*3\s*:\s*5|13:5/.test(n)) return (/ligadora/.test(n) && base !== 'P27') ? 'h135l' : 'h135';
+    if (/1\s*:\s*2\s*:\s*4/.test(n)) return 'h124';
+    if (/mortero/.test(n) && /1\s*:\s*10|coloc/.test(n)) return 'm110';
+    if (/mezcla para coloc/.test(n)) return 'm110';
+    if (/mortero/.test(n) && /1\s*:\s*4/.test(n)) return 'm14';
+    if (/mortero/.test(n) && /1\s*:\s*3/.test(n)) return 'm13';
+    if (/mortero/.test(n) && /1\s*:\s*2(?!\s*:)/.test(n)) return 'm12';
+    return null;
+  }
+  function entero(u) { return /^(ud|u|und|unidad|fda|funda|saco|cubeta|caja|rollo|lata|par|plancha|pza|pieza)s?$/i.test(String(u).trim()); }
+  M.analisisBase = function (a, cant, desglosar, SUB) {
+    var acc = new Acc(), q = num(cant);
+    if (!a || !(q > 0)) return acc.result();
+    acc.note('Análisis ' + (a.c ? a.c + ' ' : '') + '«' + a.d + '» de la base ' + a.b + ', por ' + a.u + '. Cantidad = coeficiente del análisis × ' + fmt(q, 3) + ' ' + a.u + '.');
+    a.i.forEach(function (it) {
+      var t = it[0], nom = it[1], k = it[2], u = it[3], tot = k * q;
+      var mz = desglosar && SUB && /^m(3|³)$/i.test(u) ? tipoMezcla(nom, a.b) : null;
+      if (mz && SUB[mz]) {
+        var sb = SUB[mz];
+        acc.note(nom + ': ' + fmt(k, 4) + ' m³ × ' + fmt(q, 3) + ' = ' + fmt(tot, 3) + ' m³, desglosado con el subanálisis «' + sb.n + '».');
+        sb.i.forEach(function (c) { acc.add(c[0] + '|' + c[1], c[0], c[1], tot * c[2], c[1] === 'fda' ? 'ceil' : 'dec'); });
+        if (mz === 'h135l') acc.assume('Hormigón 1:3:5 con ligadora: 5.8 fda/m³ (subanálisis AMAU, Pescozón y Fantino); la base P27 usa 6.4 fda/m³.');
+      } else {
+        acc.add((t === 'E' ? 'E|' : '') + nom + '|' + u, (t === 'E' ? 'Equipo: ' : '') + nom, u, tot, entero(u) ? 'ceil' : 'dec');
+        acc.note(nom + ': ' + fmt(k, 5) + ' ' + u + ' × ' + fmt(q, 3) + ' = ' + fmt(tot, 3) + ' ' + u + '.');
+      }
+    });
+    acc.assume('Coeficientes tal como están en tu base ' + a.b + ' (ya incluyen el desperdicio que trae el análisis). No se agregan desperdicios adicionales.');
+    acc.assume('Mano de obra, herramientas (%) y transporte no se listan: la app calcula insumos.');
+    return acc.result();
+  };
   var NOVEDADES = [
+    { v: '3.1', f: '2026-12-09', t: [
+      'Nuevo: «Análisis de las bases». Busca cualquiera de los 1,126 análisis de tus bases AMAU, Bravo P27, Pescozón y Fantino, indica la cantidad y obtén los materiales y equipos con sus coeficientes exactos.',
+      'Los morteros (1:3, 1:4, 1:10, 1:2) y hormigones de obra (1:3:5, 1:2:4) se desglosan en cemento, arena, grava, cal y agua con tu subanálisis.',
+      'Excavación: tipo de suelo con factor de esponjamiento (tierra 1.25, arcilla 1.43, arena 1.11, roca 1.50) y camión de 6 m³ por defecto.',
+      'Columnas y vigas: aviso si el gancho de 135° de los estribos queda por debajo del mínimo del ACI 318-19.',
+      'Sheetrock, plafón, cerámica y pintura: contraste con fichas técnicas (USG, Armstrong, Sika) en «Cómo se calcula».'
+    ] },
     { v: '3.0', f: '2026-12-09', t: [
       'Actualización automática: la app busca la versión nueva cada vez que se abre y se actualiza sola.',
       'Nuevos cálculos: pañete, cantos y mochetas; muro de sheetrock / DensGlass; plafón 2x2 y 2x4; techo (fino e impermeabilización); acera de hormigón; excavación y relleno.',
@@ -454,6 +506,6 @@
     { v: '1.0', f: '2026-11-26', t: ['Primera versión: muro, hormigón, columnas, vigas, losa, pintura y cerámica.'] }
   ];
 
-  root.Calc = { M: M, VERSION: VERSION, NOVEDADES: NOVEDADES, DEFAULTS: DEFAULTS, settings: settings, REBAR: REBAR, QQ_KG: QQ_KG, GAL_L: GAL_L, num: num, fmt: fmt, merge: merge, clone: clone };
+  root.Calc = { M: M, ESPONJ: ESPONJ, DB: DB, VERSION: VERSION, NOVEDADES: NOVEDADES, DEFAULTS: DEFAULTS, settings: settings, REBAR: REBAR, QQ_KG: QQ_KG, GAL_L: GAL_L, num: num, fmt: fmt, merge: merge, clone: clone };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Calc;
 })(typeof window !== 'undefined' ? window : globalThis);

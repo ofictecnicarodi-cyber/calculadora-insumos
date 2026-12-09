@@ -45,7 +45,7 @@ var MODS=[
   f:[['largo','Largo','m'],['ancho','Ancho','m','1.20'],['espesor','Espesor','m','0.10'],['hormigon','Hormigón','sel',[['ind','Industrial 210 kg/cm²'],['obra','Hecho en obra']],'ind'],['dosif','Tipo de mezcla (si es en obra)','sel',DOS],['metodo','Método de mezclado (si es en obra)','sel',MET],['fibra','Fibra de polipropileno','chk',true]]},
  {id:'excavacion',t:'Excavación y relleno',i:ico('<path d="M4 22h56"/><path d="M14 22v24h36V22" fill="#f26b6b"/><path d="M40 10l10 12M46 8l8 10"/>'),
   f:[['largo','Largo de zanja','m'],['ancho','Ancho','m','0.60'],['prof','Profundidad','m','1.00'],['estructura','Volumen de la estructura dentro (zapata, etc.)','m³','0'],['caliche','Rellenar con caliche (bote de todo lo excavado)','chk',true],
-     ['sec','Bote (opcional)'],['esponj','Factor de esponjamiento del suelo (ej. 1.25)','',''],['camion','Capacidad del camión','m³','']]},
+     ['sec','Bote'],['suelo','Tipo de suelo (esponjamiento)','sel',[['tierra','Tierra común (1.25)'],['arcilla','Arcilla / suelo rocoso (1.43)'],['arena','Arena (1.11)'],['roca','Roca (1.50)'],['otro','Otro: indicar factor']],'tierra'],['esponj','Factor de esponjamiento (si elegiste Otro)','',''],['camion','Capacidad del camión (volteo típico 6 m³)','m³','6']]},
  {id:'ceramica',t:'Piso de cerámica',i:ico('<rect x="8" y="8" width="22" height="22" fill="#f26b6b"/><rect x="34" y="8" width="22" height="22"/><rect x="8" y="34" width="22" height="22"/><rect x="34" y="34" width="22" height="22" fill="#f26b6b"/>'),
   f:[['largo','Largo','m'],['ancho','Ancho','m'],['pieza','Tamaño de la pieza','sel',[['30','30 × 30 cm'],['40','40 × 40 cm'],['45','45 × 45 cm'],['50','50 × 50 cm'],['60','60 × 60 cm'],['20x60','20 × 60 cm'],['30x60','30 × 60 cm'],['60x120','60 × 120 cm']],'40'],['m2Caja','m² por caja (según la caja del producto)','m²','1.12'],
      ['sec','Zócalo (opcional)'],['zocalo','Largo de zócalo','ml','0'],['zocaloAlto','Altura del zócalo','cm','10']]}
@@ -60,8 +60,9 @@ function home(){
  var s=S();
  return header('Calculadora de Insumos')+'<div class="hero"><h2>'+esc(s.empresa||'Mi empresa')+'</h2><p>Calcula los materiales de tu obra. Elige un cálculo.</p></div><div class="grid">'+
   MODS.map(function(m){return '<button class="tile" data-a="mod" data-id="'+m.id+'"><div class="ico">'+m.i+'</div><span class="btn-tile">'+esc(m.t)+'</span></button>';}).join('')+'</div>'+
+  '<div class="bar"><button class="btn rosa" data-a="bases">Análisis de las bases ('+(window.BASES?BASES.length:0)+')</button></div>'+
   '<div class="bar"><button class="btn claro" data-a="proyecto">Proyecto ('+st.proyecto.length+')</button><button class="btn claro" data-a="novedades">Novedades</button></div>'+
-  '<div class="foot">Versión '+C.VERSION+' · se actualiza sola al abrirla con internet.<br>Coeficientes de tus análisis P27 y AMAU; los marcados “por confirmar” valídalos en Ajustes.</div>';
+  '<div class="foot">Versión '+C.VERSION+' · se actualiza sola al abrirla con internet.<br>Coeficientes de tus bases AMAU, P27, Pescozón y Fantino; los marcados “por confirmar” valídalos en Ajustes.</div>';
 }
 function formHtml(m){
  var vals=Object.assign({},st.ult[m.id]||{});
@@ -92,7 +93,7 @@ function logoHtml(s){return (s.logo?'<img src="'+s.logo+'" alt="logo">':'')+'<di
 function tabla(items){return '<table class="t"><tr><th>Material</th><th class="r">Cantidad</th><th class="r">A comprar</th></tr>'+items.map(function(i){
  return '<tr><td>'+esc(i.nombre)+'</td><td class="r">'+fmt(i.cant)+' '+esc(i.und)+'</td><td class="r n"><b>'+(i.red==='ceil'?i.comprar:fmt(i.comprar))+'</b> '+esc(i.und)+'</td></tr>';}).join('')+'</table>';}
 function resView(){
- var s=S(),m=mod(view.id),r=view.res;
+ var s=S(),m=view.titulo?{t:view.titulo}:mod(view.id),r=view.res;
  return header('Resultados',true)+'<div class="card"><div class="res-head">'+logoHtml(s)+'<div class="sub">'+esc(m.t)+' · '+new Date().toLocaleDateString('es-DO')+'</div></div><div style="height:10px"></div>'+
   (r.items.length?tabla(r.items):'<div class="vacio">Completa las dimensiones para obtener resultados.</div>')+
   '<details><summary>Cómo se calcula</summary><ul>'+r.detalle.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ul></details>'+
@@ -139,6 +140,21 @@ function ajView(){
  '<div class="card"><h3>Respaldo de datos</h3><p style="font-size:13px;color:#6b7a90;margin:0 0 10px">Guarda en un archivo tus ajustes, logo y proyecto, para pasarlos a otro equipo o recuperarlos.</p><div class="bar" style="padding:0"><button class="btn claro" data-a="backup">Descargar respaldo</button><label class="btn claro" style="text-align:center">Cargar respaldo<input type="file" accept=".json,application/json" id="restore" style="display:none"></label></div></div>'+
  '<div class="bar"><button class="btn claro" data-a="reset">Restablecer valores</button></div><div class="foot">Versión '+C.VERSION+'. Los valores son de referencia. Cámbialos según tus análisis de precios y las fichas de los fabricantes.</div>';
 }
+function norm(t){return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+function basView(){
+ var q=st.basQ||'',f=st.basF||'',ws=norm(q).split(/\s+/).filter(Boolean),L=[];
+ if(window.BASES){for(var i=0;i<BASES.length&&L.length<60;i++){var b=BASES[i];if(f&&b.b!==f)continue;var t=norm(b.c+' '+b.d);if(ws.every(function(w){return t.indexOf(w)>=0;}))L.push(i);}}
+ return header('Análisis de las bases',true)+'<div class="card"><div class="field"><label>Buscar partida</label><input id="basq" type="search" placeholder="Ej.: muro block 6, pañete, zapata, piso" value="'+esc(q)+'"></div>'+
+  '<div class="field"><label>Base</label><select id="basf">'+[['','Todas'],['AMAU','AMAU'],['P27','Bravo P27'],['Pescozón','Pescozón'],['Fantino','Fantino']].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===f?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div></div>'+
+  (ws.length||f?(L.length?'<div class="card">'+L.map(function(i){var b=BASES[i];return '<button class="item-b" data-a="basSel" data-i="'+i+'"><b>'+esc(b.b)+(b.c?' · '+esc(b.c):'')+'</b> '+esc(b.d)+' <small>('+esc(b.u)+')</small></button>';}).join('')+(L.length>=60?'<div class="foot">Se muestran 60; afina la búsqueda.</div>':'')+'</div>':'<div class="vacio">Sin resultados.</div>'):'<div class="foot">Escribe una o más palabras de la partida.</div>');
+}
+function basdView(){
+ var b=BASES[view.i];
+ return header('Análisis '+b.b,true)+'<div class="card"><h3 style="margin-top:0">'+esc((b.c?b.c+' · ':'')+b.d)+'</h3><table class="t"><tr><th>Insumo del análisis</th><th class="r">Coef. por '+esc(b.u)+'</th></tr>'+b.i.map(function(x){return '<tr><td>'+(x[0]==='E'?'Equipo: ':'')+esc(x[1])+'</td><td class="r">'+C.fmt(x[2],5)+' '+esc(x[3])+'</td></tr>';}).join('')+'</table>'+
+  '<div class="field"><label>Cantidad de la partida</label><div class="row"><input id="basc" type="number" step="any" inputmode="decimal" value="'+esc(st.basC||'')+'"><span class="u">'+esc(b.u)+'</span></div></div>'+
+  '<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input id="basd" type="checkbox"'+(st.basD===false?'':' checked')+'> Desglosar morteros y hormigones de obra (subanálisis)</label></div>'+
+  '<div class="bar"><button class="btn rosa" data-a="basCalc">Calcular</button></div>';
+}
 function novView(){
  return header('Novedades',true)+C.NOVEDADES.map(function(n){return '<div class="card"><h3>Versión '+esc(n.v)+' <small style="color:#6b7a90;font-weight:400">· '+esc(n.f)+'</small></h3><ul style="padding-left:18px;margin:0;line-height:1.5;font-size:14px">'+n.t.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>';}).join('')+
  '<div class="bar"><button class="btn claro" data-a="buscarAct">Buscar actualización ahora</button></div><div class="foot">Versión instalada: '+C.VERSION+'</div>';
@@ -146,11 +162,13 @@ function novView(){
 function setPath(o,p,v){var k=p.split('.'),c=o;for(var i=0;i<k.length-1;i++){c[k[i]]=c[k[i]]||{};c=c[k[i]];}c[k[k.length-1]]=v;}
 
 function render(){
- $app.innerHTML=view.n==='home'?home():view.n==='mod'?modView():view.n==='res'?resView():view.n==='proy'?proyView():view.n==='nov'?novView():ajView();
+ $app.innerHTML=view.n==='home'?home():view.n==='mod'?modView():view.n==='res'?resView():view.n==='proy'?proyView():view.n==='nov'?novView():view.n==='bas'?basView():view.n==='basd'?basdView():ajView();
  if(view.n==='mod'&&view.id==='hormigon')syncHormigon();
  if(view.n==='mod'&&view.id==='acera')syncAcera();
 }
+$app.addEventListener('input',function(e){if(e.target.id==='basq'){st.basQ=e.target.value;clearTimeout(window.__bt);window.__bt=setTimeout(function(){render();var el=document.getElementById('basq');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}},250);}});
 $app.addEventListener('change',function(e){
+ if(e.target.id==='basf'){st.basF=e.target.value;save();render();return;}
  var t=e.target;
  if(t.name==='modo')syncHormigon();
  if(t.name==='hormigon')syncAcera();
@@ -166,11 +184,14 @@ $app.addEventListener('change',function(e){
 $app.addEventListener('click',function(e){
  var b=e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a;
  if(a==='mod')go({n:'mod',id:b.dataset.id});
- else if(a==='back'){go(view.n==='res'?{n:'mod',id:view.id}:{n:'home'});}
+ else if(a==='back'){go(view.n==='res'?(view.titulo?{n:'basd',i:view.bi}:{n:'mod',id:view.id}):view.n==='basd'?{n:'bas'}:{n:'home'});}
+ else if(a==='bases')go({n:'bas'});
+ else if(a==='basSel')go({n:'basd',i:+b.dataset.i});
+ else if(a==='basCalc'){var ba=BASES[view.i],cq=document.getElementById('basc').value,dz=document.getElementById('basd').checked;st.basC=cq;st.basD=dz;save();var rr=C.M.analisisBase(ba,cq,dz,window.BASES_SUB);view={n:'res',titulo:ba.b+(ba.c?' '+ba.c:'')+' · '+ba.d+' · '+cq+' '+ba.u,bi:view.i,res:rr};render();window.scrollTo(0,0);}
  else if(a==='ajustes')go({n:'aj'});
  else if(a==='proyecto')go({n:'proy'});
  else if(a==='calc'){var m=mod(view.id),inp=readForm(m);st.ult[view.id]=inp;save();var res=C.M[view.id](inp,S());view={n:'res',id:view.id,res:res,inp:inp};render();window.scrollTo(0,0);}
- else if(a==='add'){var m2=mod(view.id);if(!view.res.items.length){toast('Nada que agregar');return;}
+ else if(a==='add'){var m2=view.titulo?{t:view.titulo}:mod(view.id);if(!view.res.items.length){toast('Nada que agregar');return;}
   var resumen=view.res.items.slice(0,3).map(function(i){return i.nombre+' '+fmt(i.cant)+' '+i.und;}).join(' · ');
   st.proyecto.push({titulo:m2.t,resumen:resumen,items:view.res.items.map(function(i){return {nombre:i.nombre,und:i.und,cant:i.cant,red:i.red};})});save();toast('Agregado al proyecto');}
  else if(a==='del'){st.proyecto.splice(+b.dataset.i,1);save();render();}

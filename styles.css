@@ -54,3 +54,5 @@ details ul{padding-left:18px;color:#3b4a5e;font-size:13px;line-height:1.45}
 .foot{color:var(--gris);font-size:12px;text-align:center;padding:6px 14px 26px}
 @media print{header.top,.bar,.noprint,.toast{display:none!important}body,#app{background:#fff}.card{box-shadow:none;margin:0 0 10px;border:0}details{display:block}details>*{display:block}}
 .bar label.btn{flex:1;display:block}
+
+.item-b{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #e3e8ef;padding:10px 4px;font-size:14px;color:#1b2a3d;cursor:pointer}.item-b small{color:#6b7a90}.item-b:hover{background:#f3f6fb}
