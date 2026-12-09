@@ -10,7 +10,7 @@
   // Factores de esponjamiento (volumen suelto / volumen en banco), tabla de coeficientes de abundamiento
   var ESPONJ = { arena: 1.11, tierra: 1.25, arcilla: 1.43, roca: 1.50 };
 
-  var VERSION = '3.2';
+  var VERSION = '3.3';
   var DEFAULTS = {
     empresa: 'Constructora Rodi', telefono: '', responsable: '', logo: '',
     // desperdicios (fracción)
@@ -523,6 +523,12 @@
     return acc.result();
   };
   var NOVEDADES = [
+    { v: '3.3', f: '2026-12-09', t: [
+      'Precios: cada insumo muestra precio unitario con ITBIS, importe, fuente y fecha. Los precios de fábrica salen de las webs de Ochoa y Ferremix (09/12/2026) y, si ellas no venden el material (arena, grava, hormigón, acero, bloques), de ConstruCosto Santo Domingo (octubre 2026). Puedes cambiar cualquier precio en el resultado y queda guardado con la fecha.',
+      'Mano de obra: cada trabajo cubicado trae sus actividades con el rendimiento por día y la cuadrilla de ConstruCosto (noviembre 2026), los días de trabajo, el personal asignado y el importe con los jornales de la Resolución CNS-04-2026 con cargas sociales (tu hoja de Pescozón/Fantino). Indica un plazo y la app reparte el trabajo en más cuadrillas.',
+      'Las actividades sin rendimiento aprobado (bloques, vaciado de hormigón, relleno, impermeabilización asfáltica y otras) quedan PENDIENTES y no suman hasta que las completes en «Rendimientos y jornales».',
+      'Totales: materiales sin ITBIS, ITBIS, materiales con ITBIS, mano de obra, total general y costo por unidad de la cubicación. El proyecto y el CSV incluyen todos los costos.'
+    ] },
     { v: '3.2', f: '2026-12-09', t: [
       'Cada resultado muestra ahora la cubicación (metrado) del trabajo además de los materiales: m² de muro, pañete, pintura, cerámica o plafón; ml de zócalo, cantos y vigas; m³ de hormigón y excavación; m² de encofrado; kg y ml netos de acero.',
       'El proyecto suma el metrado de todos los cálculos y lo incluye en el CSV y en la impresión.'

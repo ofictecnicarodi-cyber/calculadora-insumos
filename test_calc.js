@@ -89,4 +89,30 @@ r=C.M.columna({b:0.3,h:0.3,altura:3,cantidad:4,nVar:4,diamVar:'1/2',sepEst:0.15,
 eq('metrado col m3',get(r,'Hormigón').cant,1.08,1e-9); eq('metrado encofrado col',get(r,'Encofrado').cant,14.4,1e-9);
 r=C.M.muro({largo:10,alto:2.6,aberturas:2,bloque:'6'},C.settings({}));eq('metrado muro m2',get(r,'Muro de bloques').cant,24,1e-9);
 r=C.M.excavacion({largo:5,ancho:2,prof:1,estructura:2,suelo:'tierra',camion:6},C.settings({}));eq('metrado bote',get(r,'Bote').cant,2.5,1e-9);
+// ---- v3.3 costos ----
+{
+  const assert = (c, m) => { if (c) console.log('OK   ' + m); else { fails++; console.log('FALLA ' + m); } };
+  const S2 = C.settings({});
+  const K = require('./costos.js');
+  const rc = C.M.columna({ cantidad: 2, b: 0.3, h: 0.3, altura: 3, dosif: '1:2:4', metodo: 'mano', nVar: 4, diamVar: '1/2', sepEst: 0.15, diamEst: '3/8' }, S2);
+  const v = K.valorizar(rc.items, {});
+  const ac = v.lin.find(l => /^Acero Ø 1\/2/.test(l.i.nombre));
+  assert(ac.eq, 'acero en qq no se suma si hay varillas');
+  const cem = v.lin.find(l => l.i.nombre === 'Cemento gris');
+  assert(cem.pr.p === 540 && Math.abs(cem.imp - cem.i.comprar * 540) < 1e-6, 'precio cemento');
+  assert(Math.abs(v.sin * 1.18 - v.con) < 1e-6, 'ITBIS 18 %');
+  const acts = K.actividades('columna', {}, rc);
+  assert(acts.some(a => a.cod === 'H050201') && acts.some(a => a.cod === 'VAC'), 'actividades columna');
+  const mo = K.manoObra([{ cod: 'H060209', cant: 56 }], {}, 'a', 0);
+  // H060209: 28 m²/día, 1 T1 + 1 T3 + 1 AY + 1 TC → 4248.86+2978.81+2293.70+1952.47 = 11473.84/día; 56 m² = 2 días
+  assert(Math.abs(mo.lin[0].dias - 2) < 1e-9 && Math.abs(mo.total - 2 * 11473.84) < 0.01, 'MO pañete');
+  const mo2 = K.manoObra([{ cod: 'H060209', cant: 56 }], {}, 'a', 1);
+  assert(mo2.lin[0].nb === 2 && mo2.pers.T1 === 2, 'plazo 1 día → 2 cuadrillas');
+  const p = K.manoObra([{ cod: 'BLQ', cant: 24 }], {}, 'a', 0);
+  assert(p.pend === 1 && p.total === 0, 'bloques pendiente');
+  const p2 = K.manoObra([{ cod: 'BLQ', cant: 30 }], { BLQ: { r: 15, br: '1 MA + 2 T1 + 2 AY' } }, 'a', 0);
+  assert(Math.abs(p2.total - 2 * (5353.73 + 2 * 4248.86 + 2 * 2293.70)) < 0.01, 'bloques con rendimiento del usuario');
+  assert(K.precio('Arena gruesa', 'm³', { 'arena gruesa|m³': { p: 1800 } }).p === 1800, 'precio del usuario manda');
+  console.log('ok costos v3.3');
+}
 console.log(fails? ('\nFALLAS: '+fails):'\nTodas las pruebas pasan'); process.exit(fails?1:0);

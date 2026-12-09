@@ -2,7 +2,8 @@
 'use strict';
 var C=window.Calc, $app=document.getElementById('app');
 var KEY='calc_insumos_v1';
-var st={ajustes:{},proyecto:[],ult:{},proyNombre:'',proyCliente:'',verVista:''};
+var st={ajustes:{},proyecto:[],ult:{},proyNombre:'',proyCliente:'',verVista:'',precios:{},mo:{},perMO:'a',plazo:''};
+var K=window.COSTOS;
 try{var raw=localStorage.getItem(KEY); if(raw) st=Object.assign(st,JSON.parse(raw));}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}}
 function S(){return C.settings(st.ajustes);}
@@ -61,6 +62,7 @@ function home(){
  return header('Calculadora de Insumos')+'<div class="hero"><h2>'+esc(s.empresa||'Mi empresa')+'</h2><p>Calcula los materiales de tu obra. Elige un cálculo.</p></div><div class="grid">'+
   MODS.map(function(m){return '<button class="tile" data-a="mod" data-id="'+m.id+'"><div class="ico">'+m.i+'</div><span class="btn-tile">'+esc(m.t)+'</span></button>';}).join('')+'</div>'+
   '<div class="bar"><button class="btn rosa" data-a="bases">Análisis de las bases ('+(window.BASES?BASES.length:0)+')</button></div>'+
+  '<div class="bar"><button class="btn claro" data-a="precios">Precios de insumos</button><button class="btn claro" data-a="rendim">Rendimientos y jornales</button></div>'+
   '<div class="bar"><button class="btn claro" data-a="proyecto">Proyecto ('+st.proyecto.length+')</button><button class="btn claro" data-a="novedades">Novedades</button></div>'+
   '<div class="foot">Versión '+C.VERSION+' · se actualiza sola al abrirla con internet.<br>Coeficientes de tus bases AMAU, P27, Pescozón y Fantino; los marcados “por confirmar” valídalos en Ajustes.</div>';
 }
@@ -94,24 +96,46 @@ function tabla(items){return '<table class="t"><tr><th>Material</th><th class="r
  return '<tr><td>'+esc(i.nombre)+'</td><td class="r">'+fmt(i.cant)+' '+esc(i.und)+'</td><td class="r n"><b>'+(i.red==='ceil'?i.comprar:fmt(i.comprar))+'</b> '+esc(i.und)+'</td></tr>';}).join('')+'</table>';}
 function tablaMed(md){return '<table class="t med"><tr><th>Cubicación / metrado</th><th class="r">Cantidad</th></tr>'+md.map(function(i){
  return '<tr><td>'+esc(i.nombre)+(i.calc?'<br><small class="calc">'+esc(i.calc)+'</small>':'')+'</td><td class="r n"><b>'+fmt(i.cant)+'</b> '+esc(i.und)+'</td></tr>';}).join('')+'</table>';}
+function hoy(){return new Date().toLocaleDateString('es-DO');}
+function rd(n){return 'RD$ '+fmt(n);}
+function tablaCosto(items){var v=K.valorizar(items,st.precios);
+ return {v:v,html:'<table class="t cost"><tr><th>Material</th><th class="r">A comprar</th><th class="r">P.U. con ITBIS</th><th class="r">Importe</th></tr>'+v.lin.map(function(l){var i=l.i,q=(i.red==='ceil'?i.comprar:fmt(i.comprar))+' '+esc(i.und);
+  var pu=l.mo?'<small class="calc">Va en Mano de obra</small>':l.eq?'<small class="calc">'+esc(l.eq)+'</small>':'<input class="pu" type="number" step="any" inputmode="decimal" data-pr="'+esc(K.clave(i.nombre,i.und))+'" value="'+(l.pr?l.pr.p:'')+'" placeholder="sin precio">';
+  var src=l.pr?'<br><small class="calc">'+esc(l.pr.f)+(l.pr.fe?' · '+esc(l.pr.fe):'')+(l.pr.n?' · '+esc(l.pr.n):'')+'</small>':(l.mo||l.eq?'':'<br><small class="pend">Sin precio: escríbelo o búscalo en tu ferretería</small>');
+  return '<tr><td>'+esc(i.nombre)+src+'</td><td class="r n"><b>'+q+'</b></td><td class="r">'+pu+'</td><td class="r n">'+(l.imp!=null?fmt(l.imp):'—')+'</td></tr>';}).join('')+
+  '<tr class="tot"><td colspan="3">Materiales sin ITBIS</td><td class="r">'+fmt(v.sin)+'</td></tr><tr class="tot"><td colspan="3">ITBIS 18 %</td><td class="r">'+fmt(v.itbis)+'</td></tr><tr class="tot"><td colspan="3"><b>Materiales con ITBIS</b></td><td class="r"><b>'+fmt(v.con)+'</b></td></tr></table>'};}
+function tablaMO(acts){var r=K.manoObra(acts,st.mo,st.perMO,+st.plazo||0);
+ if(!r.lin.length)return {r:r,html:''};
+ var pers=K.CAT_ORD.filter(function(c){return r.pers[c];}).map(function(c){return r.pers[c]+' '+K.CATS[c].n.toLowerCase();}).join(', ');
+ return {r:r,html:'<h3 class="sec-t">Mano de obra</h3><table class="t mo"><tr><th>Actividad</th><th class="r">Cantidad</th><th class="r">Rend./día</th><th class="r">Días</th><th class="r">Importe</th></tr>'+r.lin.map(function(l){var a=l.a;
+  if(l.pend)return '<tr class="pendr"><td>'+esc(a.d)+'<br><small class="pend">PENDIENTE: falta rendimiento o cuadrilla aprobados. Complétalo en «Rendimientos».</small>'+(a.ref?'<br><small class="calc">'+esc(a.ref)+'</small>':'')+'</td><td class="r n">'+fmt(l.cant)+' '+esc(a.u)+'</td><td class="r">—</td><td class="r">—</td><td class="r">—</td></tr>';
+  return '<tr><td>'+esc(a.d)+' <small class="calc">('+esc(a.cc?a.cod:'propio')+')</small><br><small class="calc">Cuadrilla: '+esc(K.brTxt(a.br))+(l.nb>1?' × '+l.nb+' cuadrillas':'')+' · '+rd(l.cb)+'/día'+(a.ajust?' · ajustado por ti':(a.cc?' · '+esc(K.ACT_FUENTE):''))+(l.nota?' · '+esc(l.nota):'')+'</small></td><td class="r n">'+fmt(l.cant)+' '+esc(a.u)+'</td><td class="r">'+fmt(a.r)+'</td><td class="r n">'+fmt(l.dias)+'</td><td class="r n">'+fmt(l.imp)+'</td></tr>';}).join('')+
+  '<tr class="tot"><td colspan="4"><b>Mano de obra (sin ITBIS)</b></td><td class="r"><b>'+fmt(r.total)+'</b></td></tr></table>'+
+  '<div class="field noprint" style="margin-top:8px"><label>Plazo deseado por actividad (días). Vacío = 1 cuadrilla</label><input type="number" step="any" inputmode="decimal" data-plazo="1" value="'+esc(st.plazo||'')+'"></div>'+
+  (pers?'<div class="aviso"><b>Personal asignado:</b> '+esc(pers)+'.<br>Jornales: '+esc(K.JORNAL_FUENTE)+' Período '+esc(K.PERIODOS[st.perMO==='b'?'b':'a'])+'. Importe = cantidad ÷ rendimiento × costo de la cuadrilla por día.</div>':'')};}
+function totales(vm,rm,md){var tg=vm.con+rm.total,u=md&&md[0];
+ return '<table class="t totg"><tr><td>Materiales con ITBIS</td><td class="r">'+rd(vm.con)+'</td></tr><tr><td>Mano de obra (sin ITBIS)</td><td class="r">'+rd(rm.total)+'</td></tr><tr class="tot"><td><b>TOTAL GENERAL</b></td><td class="r"><b>'+rd(tg)+'</b></td></tr>'+
+  (u&&u.cant>0?'<tr><td>Costo por '+esc(u.und)+' — '+esc(u.nombre)+'</td><td class="r">'+rd(tg/u.cant)+'</td></tr>':'')+'</table>'+
+  ((vm.falt||rm.pend)?'<div class="aviso warn">'+(vm.falt?vm.falt+' insumo(s) sin precio. ':'')+(rm.pend?rm.pend+' actividad(es) de mano de obra pendiente(s). ':'')+'El total no está completo hasta que los completes.</div>':'');}
 function aggMed(){var map={},ord=[];st.proyecto.forEach(function(p){(p.metrado||[]).forEach(function(i){var k=i.nombre+'|'+i.und;if(!map[k]){map[k]={nombre:i.nombre,und:i.und,cant:0};ord.push(k);}map[k].cant+=i.cant;});});return ord.map(function(k){return map[k];});}
 function resView(){
  var s=S(),m=view.titulo?{t:view.titulo}:mod(view.id),r=view.res;
  return header('Resultados',true)+'<div class="card"><div class="res-head">'+logoHtml(s)+'<div class="sub">'+esc(m.t)+' · '+new Date().toLocaleDateString('es-DO')+'</div></div><div style="height:10px"></div>'+
   ((r.metrado||[]).length?tablaMed(r.metrado)+'<div style="height:12px"></div>':'')+
-  (r.items.length?tabla(r.items):'<div class="vacio">Completa las dimensiones para obtener resultados.</div>')+
+  (r.items.length?(function(){var tc=tablaCosto(r.items),tm=tablaMO(view.acts||[]);return '<h3 class="sec-t">Materiales</h3>'+tc.html+tm.html+'<h3 class="sec-t">Resumen de costos</h3>'+totales(tc.v,tm.r,r.metrado);})():'<div class="vacio">Completa las dimensiones para obtener resultados.</div>')+
   '<details><summary>Cómo se calcula</summary><ul>'+r.detalle.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ul></details>'+
   '<div class="aviso"><b>Supuestos:</b><br>'+r.supuestos.map(esc).join('<br>')+'<br>Cantidad = teórica con desperdicio; “A comprar” redondea a unidades enteras donde aplica.</div></div>'+
   '<div class="bar noprint"><button class="btn claro" data-a="back">Editar</button><button class="btn rosa" data-a="add">Agregar al proyecto</button></div>';
 }
 function agg(){var map={},ord=[];st.proyecto.forEach(function(p){p.items.forEach(function(i){var k=i.nombre+'|'+i.und;if(!map[k]){map[k]={nombre:i.nombre,und:i.und,cant:0,red:i.red};ord.push(k);}map[k].cant+=i.cant;});});
  return ord.map(function(k){var x=map[k];x.comprar=x.red==='ceil'?Math.ceil(x.cant-1e-9):Math.round(x.cant*100)/100;return x;});}
+function aggActs(){return K.agrupar(st.proyecto.map(function(p){return p.acts||[];}));}
 function proyView(){
  var s=S();
  var datos='<div class="card noprint"><div class="field"><label>Nombre del proyecto</label><input type="text" data-pj="proyNombre" value="'+esc(st.proyNombre||'')+'"></div><div class="field"><label>Cliente</label><input type="text" data-pj="proyCliente" value="'+esc(st.proyCliente||'')+'"></div></div>';
  var body=st.proyecto.length?('<div class="lista">'+st.proyecto.map(function(p,i){return '<div class="item"><div><b>'+esc(p.titulo)+'</b><small>'+esc(p.resumen)+'</small></div><button class="x" data-a="del" data-i="'+i+'">✕</button></div>';}).join('')+'</div>'):'';
  return header('Proyecto',true)+datos+'<div class="card"><div class="res-head">'+logoHtml(s)+(st.proyNombre?'<div class="emp" style="font-size:15px;margin-top:6px">'+esc(st.proyNombre)+'</div>':'')+(st.proyCliente?'<div class="sub">Cliente: '+esc(st.proyCliente)+'</div>':'')+'<div class="sub">Cubicación y materiales · '+new Date().toLocaleDateString('es-DO')+'</div></div><div style="height:10px"></div>'+
-  (st.proyecto.length?(aggMed().length?tablaMed(aggMed())+'<div style="height:12px"></div>':'')+tabla(agg()):'<div class="vacio">Aún no has agregado cálculos.</div>')+'</div>'+
+  (st.proyecto.length?(aggMed().length?tablaMed(aggMed())+'<div style="height:12px"></div>':'')+(function(){var tc=tablaCosto(agg()),tm=tablaMO(aggActs());return '<h3 class="sec-t">Materiales</h3>'+tc.html+tm.html+'<h3 class="sec-t">Resumen de costos del proyecto</h3>'+totales(tc.v,tm.r,null);})():'<div class="vacio">Aún no has agregado cálculos.</div>')+'</div>'+
   (st.proyecto.length?'<div class="card"><h3>Cálculos incluidos</h3>'+body+'</div><div class="bar noprint"><button class="btn claro" data-a="csvdl">Descargar CSV</button><button class="btn claro" data-a="csv">Copiar CSV</button></div><div class="bar noprint"><button class="btn claro" data-a="print">Imprimir / PDF</button><button class="btn claro" data-a="clear">Vaciar</button></div>':'');
 }
 function ajView(){
@@ -159,6 +183,20 @@ function basdView(){
   '<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input id="basd" type="checkbox"'+(st.basD===false?'':' checked')+'> Desglosar morteros y hormigones de obra (subanálisis)</label></div>'+
   '<div class="bar"><button class="btn rosa" data-a="basCalc">Calcular</button></div>';
 }
+function preView(){
+ var ov=st.precios,ks=Object.keys(ov);
+ return header('Precios de insumos',true)+'<div class="card"><p class="nota">Precios de venta <b>con ITBIS</b>. Los que cambies en un resultado se guardan aquí con la fecha. Los de fábrica tienen su fuente y fecha; los de ferretería salen de las webs de Ochoa y Ferremix consultadas el '+esc(K.FECHA)+'.</p></div>'+
+ '<div class="card"><h3>Tus precios ('+ks.length+')</h3>'+(ks.length?'<table class="t"><tr><th>Insumo</th><th class="r">P.U.</th><th></th></tr>'+ks.sort().map(function(k){var o=ov[k],nm=k.split('|');return '<tr><td>'+esc(o.nm||nm[0])+' <small class="calc">('+esc(nm[1])+')</small><br><small class="calc">'+esc(o.f||'')+(o.fe?' · '+esc(o.fe):'')+'</small><input type="text" class="fte" data-prf="'+esc(k)+'" value="'+esc(o.f||'')+'" placeholder="Fuente (ferretería, cotización…)"></td><td class="r"><input class="pu" type="number" step="any" data-pr="'+esc(k)+'" value="'+esc(o.p)+'"></td><td><button class="x" data-a="prdel" data-k="'+esc(k)+'">✕</button></td></tr>';}).join('')+'</table>':'<div class="vacio">Aún no has cambiado precios. Escríbelos en la columna P.U. de cualquier resultado.</div>')+'</div>'+
+ '<div class="card"><h3>Precios de fábrica ('+K.PRECIOS.length+')</h3><table class="t"><tr><th>Insumo</th><th class="r">P.U.</th></tr>'+K.PRECIOS.map(function(r){return '<tr><td>'+esc(r.re.replace(/[\^\$\\?]/g,'').replace(/\|/g,' / '))+' <small class="calc">('+esc(r.u)+')</small><br><small class="calc">'+esc(r.f)+' · '+esc(r.fe)+(r.n?' · '+esc(r.n):'')+'</small></td><td class="r n">'+fmt(r.p)+'</td></tr>';}).join('')+'</table></div>';
+}
+function renView(){
+ var per=st.perMO==='b'?'b':'a',codes=Object.keys(K.ACTS).concat(Object.keys(K.PEND));
+ return header('Rendimientos y jornales',true)+
+ '<div class="card"><h3>Jornales diarios</h3><div class="field"><label>Período de la resolución</label><select data-per="1">'+['a','b'].map(function(x){return '<option value="'+x+'"'+(x===per?' selected':'')+'>'+esc(K.PERIODOS[x])+'</option>';}).join('')+'</select></div>'+
+ '<table class="t"><tr><th>Categoría</th><th class="r">Jornal con cargas</th></tr>'+K.CAT_ORD.map(function(c){var x=K.CATS[c];return '<tr><td><b>'+c+'</b> '+esc(x.n)+(x.nota?'<br><small class="calc">'+esc(x.nota)+'</small>':'')+'</td><td class="r n">'+fmt(x[per])+'</td></tr>';}).join('')+'</table><p class="nota">'+esc(K.JORNAL_FUENTE)+'</p></div>'+
+ '<div class="card"><h3>Rendimiento por actividad</h3><p class="nota">Rendimiento por día de una cuadrilla. Cuadrilla en formato «1 MA + 2 T1 + 2 AY». Los de ConstruCosto son de '+esc(K.ACT_FUENTE)+'. Los pendientes no suman costo hasta que los completes.</p>'+
+ codes.map(function(c){var a=K.act(c,st.mo),o=st.mo[c]||{};return '<div class="ren'+(a.pend?' pendr':'')+'"><div><b>'+esc(a.d)+'</b> <small class="calc">'+(a.cc?esc(c)+' · ConstruCosto':'sin fuente aprobada')+' · por '+esc(a.u)+'</small>'+(a.pend?'<br><small class="pend">PENDIENTE</small>':'')+(a.ref?'<br><small class="calc">'+esc(a.ref)+'</small>':'')+'</div><div class="two"><div class="field"><label>Rend./día ('+esc(a.u)+')</label><input type="number" step="any" data-mr="'+c+'" value="'+esc(o.r!==undefined?o.r:(a.r||''))+'"></div><div class="field"><label>Cuadrilla</label><input type="text" data-mb="'+c+'" value="'+esc(o.br||K.brTxt(a.br))+'"></div></div>'+(a.ajust?'<button class="btn claro mini" data-a="mrdel" data-k="'+c+'">Volver al valor de la fuente</button>':'')+'</div>';}).join('')+'</div>';
+}
 function novView(){
  return header('Novedades',true)+C.NOVEDADES.map(function(n){return '<div class="card"><h3>Versión '+esc(n.v)+' <small style="color:#6b7a90;font-weight:400">· '+esc(n.f)+'</small></h3><ul style="padding-left:18px;margin:0;line-height:1.5;font-size:14px">'+n.t.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>';}).join('')+
  '<div class="bar"><button class="btn claro" data-a="buscarAct">Buscar actualización ahora</button></div><div class="foot">Versión instalada: '+C.VERSION+'</div>';
@@ -166,12 +204,18 @@ function novView(){
 function setPath(o,p,v){var k=p.split('.'),c=o;for(var i=0;i<k.length-1;i++){c[k[i]]=c[k[i]]||{};c=c[k[i]];}c[k[k.length-1]]=v;}
 
 function render(){
- $app.innerHTML=view.n==='home'?home():view.n==='mod'?modView():view.n==='res'?resView():view.n==='proy'?proyView():view.n==='nov'?novView():view.n==='bas'?basView():view.n==='basd'?basdView():ajView();
+ $app.innerHTML=view.n==='home'?home():view.n==='mod'?modView():view.n==='res'?resView():view.n==='proy'?proyView():view.n==='nov'?novView():view.n==='bas'?basView():view.n==='basd'?basdView():view.n==='pre'?preView():view.n==='ren'?renView():ajView();
  if(view.n==='mod'&&view.id==='hormigon')syncHormigon();
  if(view.n==='mod'&&view.id==='acera')syncAcera();
 }
 $app.addEventListener('input',function(e){if(e.target.id==='basq'){st.basQ=e.target.value;clearTimeout(window.__bt);window.__bt=setTimeout(function(){render();var el=document.getElementById('basq');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}},250);}});
 $app.addEventListener('change',function(e){
+ var tg=e.target,y0=window.scrollY;
+ if(tg.dataset.pr!==undefined){var k=tg.dataset.pr,v=tg.value.trim();if(v===''||isNaN(+v))delete st.precios[k];else st.precios[k]=Object.assign({},st.precios[k]||{f:'Precio del usuario'},{p:+v,fe:hoy()});save();render();window.scrollTo(0,y0);return;}
+ if(tg.dataset.prf!==undefined){var k2=tg.dataset.prf;if(st.precios[k2]){st.precios[k2].f=tg.value;save();render();window.scrollTo(0,y0);}return;}
+ if(tg.dataset.plazo){st.plazo=tg.value;save();render();window.scrollTo(0,y0);return;}
+ if(tg.dataset.per){st.perMO=tg.value;save();render();window.scrollTo(0,y0);return;}
+ if(tg.dataset.mr!==undefined||tg.dataset.mb!==undefined){var c=tg.dataset.mr||tg.dataset.mb,o=st.mo[c]=st.mo[c]||{};if(tg.dataset.mr!==undefined){if(tg.value==='')delete o.r;else o.r=+tg.value;}else{if(tg.value.trim()==='')delete o.br;else if(K.parseBr(tg.value))o.br=tg.value.trim();else{toast('Cuadrilla no válida. Ej.: 1 MA + 2 T1 + 2 AY');return;}}if(!Object.keys(o).length)delete st.mo[c];save();render();window.scrollTo(0,y0);return;}
  if(e.target.id==='basf'){st.basF=e.target.value;save();render();return;}
  var t=e.target;
  if(t.name==='modo')syncHormigon();
@@ -180,7 +224,7 @@ $app.addEventListener('change',function(e){
  if(view.n==='aj'){
   if(t.dataset.p){setPath(st.ajustes,t.dataset.p,C.num(t.value));save();}
   else if(t.dataset.s){setPath(st.ajustes,t.dataset.s,t.value);save();render();}
-  else if(t.id==='restore'&&t.files[0]){var fr2=new FileReader();fr2.onload=function(){try{var o=JSON.parse(fr2.result);if(!o||typeof o!=='object'||!o.ajustes)throw 0;st=Object.assign(st,{ajustes:o.ajustes||{},proyecto:o.proyecto||[],ult:o.ult||{},proyNombre:o.proyNombre||'',proyCliente:o.proyCliente||''});save();render();toast('Respaldo cargado');}catch(e){toast('Archivo de respaldo no válido');}};fr2.readAsText(t.files[0]);}
+  else if(t.id==='restore'&&t.files[0]){var fr2=new FileReader();fr2.onload=function(){try{var o=JSON.parse(fr2.result);if(!o||typeof o!=='object'||!o.ajustes)throw 0;st=Object.assign(st,{ajustes:o.ajustes||{},proyecto:o.proyecto||[],ult:o.ult||{},proyNombre:o.proyNombre||'',proyCliente:o.proyCliente||'',precios:o.precios||st.precios,mo:o.mo||st.mo,perMO:o.perMO||st.perMO});save();render();toast('Respaldo cargado');}catch(e){toast('Archivo de respaldo no válido');}};fr2.readAsText(t.files[0]);}
   else if(t.dataset.t){st.ajustes[t.dataset.t]=t.value;save();}
   else if(t.id==='logo'&&t.files[0]){var fr=new FileReader();fr.onload=function(){var img=new Image();img.onload=function(){var k=Math.min(1,400/img.width),cv=document.createElement('canvas');cv.width=img.width*k;cv.height=img.height*k;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);st.ajustes.logo=cv.toDataURL('image/png');save();render();};img.src=fr.result;};fr.readAsDataURL(t.files[0]);}
  }
@@ -193,11 +237,15 @@ $app.addEventListener('click',function(e){
  else if(a==='basSel')go({n:'basd',i:+b.dataset.i});
  else if(a==='basCalc'){var ba=BASES[view.i],cq=document.getElementById('basc').value,dz=document.getElementById('basd').checked;st.basC=cq;st.basD=dz;save();var rr=C.M.analisisBase(ba,cq,dz,window.BASES_SUB);view={n:'res',titulo:ba.b+(ba.c?' '+ba.c:'')+' · '+ba.d+' · '+cq+' '+ba.u,bi:view.i,res:rr};render();window.scrollTo(0,0);}
  else if(a==='ajustes')go({n:'aj'});
+ else if(a==='precios')go({n:'pre'});
+ else if(a==='rendim')go({n:'ren'});
+ else if(a==='prdel'){delete st.precios[b.dataset.k];save();render();}
+ else if(a==='mrdel'){delete st.mo[b.dataset.k];save();render();}
  else if(a==='proyecto')go({n:'proy'});
- else if(a==='calc'){var m=mod(view.id),inp=readForm(m);st.ult[view.id]=inp;save();var res=C.M[view.id](inp,S());view={n:'res',id:view.id,res:res,inp:inp};render();window.scrollTo(0,0);}
+ else if(a==='calc'){var m=mod(view.id),inp=readForm(m);st.ult[view.id]=inp;save();var res=C.M[view.id](inp,S());view={n:'res',id:view.id,res:res,inp:inp,acts:K.actividades(view.id,inp,res)};render();window.scrollTo(0,0);}
  else if(a==='add'){var m2=view.titulo?{t:view.titulo}:mod(view.id);if(!view.res.items.length){toast('Nada que agregar');return;}
   var resumen=((view.res.metrado||[]).length?view.res.metrado.slice(0,2):view.res.items.slice(0,3)).map(function(i){return i.nombre+' '+fmt(i.cant)+' '+i.und;}).join(' · ');
-  st.proyecto.push({titulo:m2.t,resumen:resumen,metrado:(view.res.metrado||[]).map(function(i){return {nombre:i.nombre,und:i.und,cant:i.cant};}),items:view.res.items.map(function(i){return {nombre:i.nombre,und:i.und,cant:i.cant,red:i.red};})});save();toast('Agregado al proyecto');}
+  st.proyecto.push({titulo:m2.t,resumen:resumen,metrado:(view.res.metrado||[]).map(function(i){return {nombre:i.nombre,und:i.und,cant:i.cant};}),items:view.res.items.map(function(i){return {nombre:i.nombre,und:i.und,cant:i.cant,red:i.red};}),acts:view.acts||[]});save();toast('Agregado al proyecto');}
  else if(a==='del'){st.proyecto.splice(+b.dataset.i,1);save();render();}
  else if(a==='clear'){if(window.confirm&&!window.confirm('¿Vaciar el proyecto?'))return;st.proyecto=[];save();render();}
  else if(a==='print'){try{window.print();}catch(err){toast('Impresión no disponible aquí');}}
@@ -206,12 +254,17 @@ $app.addEventListener('click',function(e){
  else if(a==='novedades')go({n:'nov'});
  else if(a==='buscarAct'){buscarAct(true);}
  else if(a==='csvdl'){descargar(csvTxt(),(st.proyNombre||'proyecto').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_')+'_materiales.csv','text/csv;charset=utf-8');}
- else if(a==='backup'){descargar(JSON.stringify({app:'calculadora-insumos',version:C.VERSION,fecha:new Date().toISOString(),ajustes:st.ajustes,proyecto:st.proyecto,ult:st.ult,proyNombre:st.proyNombre,proyCliente:st.proyCliente},null,1),'respaldo_calculadora_'+new Date().toISOString().slice(0,10)+'.json','application/json');}
+ else if(a==='backup'){descargar(JSON.stringify({app:'calculadora-insumos',version:C.VERSION,fecha:new Date().toISOString(),ajustes:st.ajustes,proyecto:st.proyecto,ult:st.ult,proyNombre:st.proyNombre,proyCliente:st.proyCliente,precios:st.precios,mo:st.mo,perMO:st.perMO},null,1),'respaldo_calculadora_'+new Date().toISOString().slice(0,10)+'.json','application/json');}
  else if(a==='reset'){st.ajustes={};save();render();toast('Valores restablecidos');}
 });
 function csvTxt(){var rows=[];if(st.proyNombre)rows.push(['Proyecto',st.proyNombre]);if(st.proyCliente)rows.push(['Cliente',st.proyCliente]);
  var md=aggMed();if(md.length)rows=rows.concat([['Cubicación / metrado','Unidad','Cantidad','']]).concat(md.map(function(i){return [i.nombre,i.und,i.cant.toFixed(2),''];})).concat([['','','','']]);
- rows=rows.concat([['Material','Unidad','Cantidad','A comprar']]).concat(agg().map(function(i){return [i.nombre,i.und,i.cant.toFixed(2),i.comprar];}));
+ var vm=K.valorizar(agg(),st.precios),rm=K.manoObra(aggActs(),st.mo,st.perMO,+st.plazo||0);
+ rows=rows.concat([['Material','Unidad','Cantidad','A comprar','P.U. con ITBIS','Importe','Fuente del precio']]).concat(vm.lin.map(function(l){var i=l.i;return [i.nombre,i.und,i.cant.toFixed(2),i.comprar,l.pr?l.pr.p.toFixed(2):(l.mo?'Va en mano de obra':l.eq?l.eq:'sin precio'),l.imp!=null?l.imp.toFixed(2):'',l.pr?(l.pr.f+(l.pr.fe?' · '+l.pr.fe:'')):''];}));
+ rows=rows.concat([['Materiales sin ITBIS','','','','',vm.sin.toFixed(2),''],['ITBIS 18 %','','','','',vm.itbis.toFixed(2),''],['Materiales con ITBIS','','','','',vm.con.toFixed(2),''],['','','','','','','']]);
+ if(rm.lin.length){rows=rows.concat([['Mano de obra','Unidad','Cantidad','Rend./día','Cuadrilla','Días','Importe']]).concat(rm.lin.map(function(l){var a=l.a;return l.pend?[a.d,a.u,l.cant.toFixed(2),'PENDIENTE','','','']:[a.d+(a.cc?' ('+a.cod+')':''),a.u,l.cant.toFixed(2),a.r,K.brTxt(a.br)+(l.nb>1?' × '+l.nb:''),l.dias.toFixed(2),l.imp.toFixed(2)];}));
+  rows=rows.concat([['Mano de obra (sin ITBIS)','','','','','',rm.total.toFixed(2)],['Fuente rendimientos: '+K.ACT_FUENTE,'','','','','',''],['Jornales: '+K.JORNAL_FUENTE+' Período '+K.PERIODOS[st.perMO==='b'?'b':'a'],'','','','','',''],['','','','','','','']]);}
+ rows.push(['TOTAL GENERAL','','','','','',(vm.con+rm.total).toFixed(2)]);
  return '\ufeff'+rows.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(';');}).join('\r\n');}
 function descargar(txt,nombre,tipo){try{var b=new Blob([txt],{type:tipo}),u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download=nombre;document.body.appendChild(l);l.click();setTimeout(function(){URL.revokeObjectURL(u);l.remove();},500);}catch(e){toast('No se pudo descargar aquí');}}
 
