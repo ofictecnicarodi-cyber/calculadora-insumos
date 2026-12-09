@@ -92,9 +92,13 @@ function modView(){var m=mod(view.id);return header(m.t,true)+formHtml(m);}
 function logoHtml(s){return (s.logo?'<img src="'+s.logo+'" alt="logo">':'')+'<div class="emp">'+esc(s.empresa||'')+'</div>'+(s.responsable?'<div class="sub">'+esc(s.responsable)+(s.telefono?' · '+esc(s.telefono):'')+'</div>':(s.telefono?'<div class="sub">'+esc(s.telefono)+'</div>':''));}
 function tabla(items){return '<table class="t"><tr><th>Material</th><th class="r">Cantidad</th><th class="r">A comprar</th></tr>'+items.map(function(i){
  return '<tr><td>'+esc(i.nombre)+'</td><td class="r">'+fmt(i.cant)+' '+esc(i.und)+'</td><td class="r n"><b>'+(i.red==='ceil'?i.comprar:fmt(i.comprar))+'</b> '+esc(i.und)+'</td></tr>';}).join('')+'</table>';}
+function tablaMed(md){return '<table class="t med"><tr><th>Cubicación / metrado</th><th class="r">Cantidad</th></tr>'+md.map(function(i){
+ return '<tr><td>'+esc(i.nombre)+(i.calc?'<br><small class="calc">'+esc(i.calc)+'</small>':'')+'</td><td class="r n"><b>'+fmt(i.cant)+'</b> '+esc(i.und)+'</td></tr>';}).join('')+'</table>';}
+function aggMed(){var map={},ord=[];st.proyecto.forEach(function(p){(p.metrado||[]).forEach(function(i){var k=i.nombre+'|'+i.und;if(!map[k]){map[k]={nombre:i.nombre,und:i.und,cant:0};ord.push(k);}map[k].cant+=i.cant;});});return ord.map(function(k){return map[k];});}
 function resView(){
  var s=S(),m=view.titulo?{t:view.titulo}:mod(view.id),r=view.res;
  return header('Resultados',true)+'<div class="card"><div class="res-head">'+logoHtml(s)+'<div class="sub">'+esc(m.t)+' · '+new Date().toLocaleDateString('es-DO')+'</div></div><div style="height:10px"></div>'+
+  ((r.metrado||[]).length?tablaMed(r.metrado)+'<div style="height:12px"></div>':'')+
   (r.items.length?tabla(r.items):'<div class="vacio">Completa las dimensiones para obtener resultados.</div>')+
   '<details><summary>Cómo se calcula</summary><ul>'+r.detalle.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ul></details>'+
   '<div class="aviso"><b>Supuestos:</b><br>'+r.supuestos.map(esc).join('<br>')+'<br>Cantidad = teórica con desperdicio; “A comprar” redondea a unidades enteras donde aplica.</div></div>'+
@@ -106,8 +110,8 @@ function proyView(){
  var s=S();
  var datos='<div class="card noprint"><div class="field"><label>Nombre del proyecto</label><input type="text" data-pj="proyNombre" value="'+esc(st.proyNombre||'')+'"></div><div class="field"><label>Cliente</label><input type="text" data-pj="proyCliente" value="'+esc(st.proyCliente||'')+'"></div></div>';
  var body=st.proyecto.length?('<div class="lista">'+st.proyecto.map(function(p,i){return '<div class="item"><div><b>'+esc(p.titulo)+'</b><small>'+esc(p.resumen)+'</small></div><button class="x" data-a="del" data-i="'+i+'">✕</button></div>';}).join('')+'</div>'):'';
- return header('Proyecto',true)+datos+'<div class="card"><div class="res-head">'+logoHtml(s)+(st.proyNombre?'<div class="emp" style="font-size:15px;margin-top:6px">'+esc(st.proyNombre)+'</div>':'')+(st.proyCliente?'<div class="sub">Cliente: '+esc(st.proyCliente)+'</div>':'')+'<div class="sub">Resumen de materiales · '+new Date().toLocaleDateString('es-DO')+'</div></div><div style="height:10px"></div>'+
-  (st.proyecto.length?tabla(agg()):'<div class="vacio">Aún no has agregado cálculos.</div>')+'</div>'+
+ return header('Proyecto',true)+datos+'<div class="card"><div class="res-head">'+logoHtml(s)+(st.proyNombre?'<div class="emp" style="font-size:15px;margin-top:6px">'+esc(st.proyNombre)+'</div>':'')+(st.proyCliente?'<div class="sub">Cliente: '+esc(st.proyCliente)+'</div>':'')+'<div class="sub">Cubicación y materiales · '+new Date().toLocaleDateString('es-DO')+'</div></div><div style="height:10px"></div>'+
+  (st.proyecto.length?(aggMed().length?tablaMed(aggMed())+'<div style="height:12px"></div>':'')+tabla(agg()):'<div class="vacio">Aún no has agregado cálculos.</div>')+'</div>'+
   (st.proyecto.length?'<div class="card"><h3>Cálculos incluidos</h3>'+body+'</div><div class="bar noprint"><button class="btn claro" data-a="csvdl">Descargar CSV</button><button class="btn claro" data-a="csv">Copiar CSV</button></div><div class="bar noprint"><button class="btn claro" data-a="print">Imprimir / PDF</button><button class="btn claro" data-a="clear">Vaciar</button></div>':'');
 }
 function ajView(){
@@ -192,8 +196,8 @@ $app.addEventListener('click',function(e){
  else if(a==='proyecto')go({n:'proy'});
  else if(a==='calc'){var m=mod(view.id),inp=readForm(m);st.ult[view.id]=inp;save();var res=C.M[view.id](inp,S());view={n:'res',id:view.id,res:res,inp:inp};render();window.scrollTo(0,0);}
  else if(a==='add'){var m2=view.titulo?{t:view.titulo}:mod(view.id);if(!view.res.items.length){toast('Nada que agregar');return;}
-  var resumen=view.res.items.slice(0,3).map(function(i){return i.nombre+' '+fmt(i.cant)+' '+i.und;}).join(' · ');
-  st.proyecto.push({titulo:m2.t,resumen:resumen,items:view.res.items.map(function(i){return {nombre:i.nombre,und:i.und,cant:i.cant,red:i.red};})});save();toast('Agregado al proyecto');}
+  var resumen=((view.res.metrado||[]).length?view.res.metrado.slice(0,2):view.res.items.slice(0,3)).map(function(i){return i.nombre+' '+fmt(i.cant)+' '+i.und;}).join(' · ');
+  st.proyecto.push({titulo:m2.t,resumen:resumen,metrado:(view.res.metrado||[]).map(function(i){return {nombre:i.nombre,und:i.und,cant:i.cant};}),items:view.res.items.map(function(i){return {nombre:i.nombre,und:i.und,cant:i.cant,red:i.red};})});save();toast('Agregado al proyecto');}
  else if(a==='del'){st.proyecto.splice(+b.dataset.i,1);save();render();}
  else if(a==='clear'){if(window.confirm&&!window.confirm('¿Vaciar el proyecto?'))return;st.proyecto=[];save();render();}
  else if(a==='print'){try{window.print();}catch(err){toast('Impresión no disponible aquí');}}
@@ -206,6 +210,7 @@ $app.addEventListener('click',function(e){
  else if(a==='reset'){st.ajustes={};save();render();toast('Valores restablecidos');}
 });
 function csvTxt(){var rows=[];if(st.proyNombre)rows.push(['Proyecto',st.proyNombre]);if(st.proyCliente)rows.push(['Cliente',st.proyCliente]);
+ var md=aggMed();if(md.length)rows=rows.concat([['Cubicación / metrado','Unidad','Cantidad','']]).concat(md.map(function(i){return [i.nombre,i.und,i.cant.toFixed(2),''];})).concat([['','','','']]);
  rows=rows.concat([['Material','Unidad','Cantidad','A comprar']]).concat(agg().map(function(i){return [i.nombre,i.und,i.cant.toFixed(2),i.comprar];}));
  return '\ufeff'+rows.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(';');}).join('\r\n');}
 function descargar(txt,nombre,tipo){try{var b=new Blob([txt],{type:tipo}),u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download=nombre;document.body.appendChild(l);l.click();setTimeout(function(){URL.revokeObjectURL(u);l.remove();},500);}catch(e){toast('No se pudo descargar aquí');}}

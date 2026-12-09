@@ -1,6 +1,6 @@
 const C=require('./calc.js'); let fails=0;
 function eq(name,got,exp,tol){ const ok=Math.abs(got-exp)<=tol; if(!ok)fails++; console.log((ok?'OK  ':'FALLA')+' '+name+': '+got.toFixed(4)+' (esperado '+exp.toFixed(4)+')'); }
-const get=(r,n)=>r.items.find(i=>i.nombre.startsWith(n));
+const get=(r,n)=>r.items.concat(r.metrado||[]).find(i=>i.nombre.startsWith(n));
 const S=C.settings(); const S0=C.settings({desp:{acero:0}});
 // 1) Caso ConstruApp: zapata de columnas 1.50x1.50x0.45, desplante 0.9, cangrejos 0.15/0.15, X 3/8, Y 1/2, 1 camada, 4 barras 3/4, f'c 210 a mano
 let r=C.M.zapataCol({x:1.5,y:1.5,espesor:0.45,desplante:0.9,sepX:0.15,sepY:0.15,diamX:'3/8',diamY:'1/2',camadas:1,nBarras:4,diamCol:'3/4',dosif:'fc210',metodo:'mano'},S0);
@@ -23,7 +23,7 @@ eq('1:3:5 cemento',get(r,'Cemento').cant,6.4*1.05,1e-9); eq('1:3:5 arena',get(r,
 if(get(r,'Mezclado con ligadora').cant<1.04) {fails++;console.log('FALLA metodo');}
 // 4) Pintura ConstruApp 7x3 dos manos: 1.65 gl; aplicacion 21 m2; andamios 21 m2
 r=C.M.pintura({largo:7,alto:3,aberturas:0,techo:0,manos:2,sellador:false,andamio:true,criterio:'construapp'},S);
-eq('pintura gal (1.65)',get(r,'Pintura').cant,1.65,1e-9); eq('aplicacion',get(r,'Aplicaci').cant,21,1e-9); eq('andamios',get(r,'Andamios').cant,21,1e-9);
+eq('pintura gal (1.65)',get(r,'Pintura').cant,1.65,1e-9); eq('aplicacion',get(r,'Total a pintar').cant,21,1e-9); eq('andamios',get(r,'Andamios').cant,21,1e-9);
 // 5) Muro 10x2.6 bloque 6": bloques y mortero P27
 r=C.M.muro({largo:10,alto:2.6,aberturas:0,bloque:'6',sepV:0,sepH:0,diamV:'3/8',diamH:'3/8',relleno:false},C.settings({bloquesCriterio:'geo'}));
 eq('bloques 6"',get(r,'Bloques').cant,26/(0.41*0.21)*1.05,1e-6);
@@ -84,4 +84,9 @@ var B=require('./bases.js');var ap3=B.BASES.filter(function(x){return x.b==='P27
 r=C.M.analisisBase(ap3,10,true,B.BASES_SUB);
 eq('AP-003 bloques',get(r,'Bloque').cant,130,1e-9); eq('AP-003 cemento',get(r,'Cemento gris').cant,0.416*11.51+0.934*6.4,1e-6);
 eq('bases cargadas',B.BASES.length,1126,0);
+// 20) Metrado
+r=C.M.columna({b:0.3,h:0.3,altura:3,cantidad:4,nVar:4,diamVar:'1/2',sepEst:0.15,diamEst:'3/8'},C.settings({}));
+eq('metrado col m3',get(r,'Hormigón').cant,1.08,1e-9); eq('metrado encofrado col',get(r,'Encofrado').cant,14.4,1e-9);
+r=C.M.muro({largo:10,alto:2.6,aberturas:2,bloque:'6'},C.settings({}));eq('metrado muro m2',get(r,'Muro de bloques').cant,24,1e-9);
+r=C.M.excavacion({largo:5,ancho:2,prof:1,estructura:2,suelo:'tierra',camion:6},C.settings({}));eq('metrado bote',get(r,'Bote').cant,2.5,1e-9);
 console.log(fails? ('\nFALLAS: '+fails):'\nTodas las pruebas pasan'); process.exit(fails?1:0);
