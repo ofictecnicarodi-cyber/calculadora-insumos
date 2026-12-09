@@ -2,7 +2,7 @@
 'use strict';
 var C=window.Calc, $app=document.getElementById('app');
 var KEY='calc_insumos_v1';
-var st={ajustes:{},proyecto:[],ult:{}};
+var st={ajustes:{},proyecto:[],ult:{},proyNombre:'',proyCliente:'',verVista:''};
 try{var raw=localStorage.getItem(KEY); if(raw) st=Object.assign(st,JSON.parse(raw));}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}}
 function S(){return C.settings(st.ajustes);}
@@ -31,22 +31,37 @@ var MODS=[
  {id:'losa',t:'Losa maciza',i:ico('<path d="M6 30l26-14 26 14-26 14z" fill="#f26b6b"/><path d="M6 30v8l26 14 26-14v-8"/>'),
   f:[['largo','Largo','m'],['ancho','Ancho','m'],['espesor','Espesor','m','0.12'],['dosif','Tipo de mezcla','sel',DOS],['metodo','Método de mezclado','sel',MET],['sec','Acero'],['capas','Capas de malla','sel',[['1','1 capa'],['2','2 capas']],'1'],['diam','Diámetro','sel',DIAM],['sep','Separación en ambos sentidos','m','0.20']]},
  {id:'pintura',t:'Pintura',i:ico('<rect x="10" y="10" width="38" height="16" rx="3" fill="#f26b6b"/><path d="M48 18h6v14H32v8"/><rect x="28" y="40" width="8" height="16" rx="2"/>'),
-  f:[['largo','Largo (perímetro) de muros','m'],['alto','Altura','m','2.60'],['aberturas','Aberturas a descontar','m²','0'],['techo','Techo / plafón a pintar','m²','0'],['manos','Manos de pintura','u','2'],['sellador','Incluir sellador (1 mano)','chk'],['andamio','Andamio','chk']]},
+  f:[['largo','Largo (perímetro) de muros','m'],['alto','Altura','m','2.60'],['aberturas','Aberturas a descontar','m²','0'],['techo','Techo / plafón a pintar','m²','0'],['manos','Manos de pintura','u','2'],['masilla','Incluir masilla (criterio P27)','chk',true],['sellador','Incluir primer / sellador (1 mano)','chk'],['andamio','Andamio','chk']]},
+ {id:'panete',t:'Pañete y cantos',i:ico('<rect x="8" y="8" width="40" height="48" fill="#f26b6b"/><path d="M44 20l12-6v30l-12 6"/><path d="M14 20h28M14 32h28M14 44h28"/>'),
+  f:[['sec','Muros'],['largo','Largo de muros','m'],['alto','Altura','m','2.60'],['aberturas','Aberturas a descontar (por cara)','m²','0'],['caras','Caras a pañetar','sel',[['1','1 cara'],['2','2 caras']],'2'],
+     ['sec','Otros'],['techo','Fino de techo / plafón de hormigón','m²','0'],['cantos','Cantos (aristas)','ml','0'],['mochetas','Mochetas','ml','0'],['andamio','Andamio','chk']]},
+ {id:'sheetrock',t:'Sheetrock / DensGlass',i:ico('<rect x="8" y="8" width="48" height="48"/><path d="M20 8v48M32 8v48M44 8v48" /><rect x="8" y="8" width="24" height="48" fill="#f26b6b" opacity=".85"/>'),
+  f:[['largo','Largo del muro','m'],['alto','Altura','m','2.60'],['aberturas','Aberturas a descontar','m²','0'],['plancha','Plancha','sel',[['sr','Sheetrock 1/2"'],['mr','Sheetrock resistente a humedad 1/2"'],['dens','DensGlass 1/2"']],'sr'],['caras','Caras','sel',[['2','2 caras (AP-110)'],['1','1 cara']],'2'],['esquineros','Esquineros adicionales en cantos','ml','0'],['andamio','Andamio','chk']]},
+ {id:'plafon',t:'Plafón 2x2 / 2x4',i:ico('<rect x="6" y="14" width="52" height="36"/><path d="M6 26h52M6 38h52M19 14v36M32 14v36M45 14v36"/><rect x="19" y="26" width="13" height="12" fill="#f26b6b"/>'),
+  f:[['largo','Largo del ambiente','m'],['ancho','Ancho del ambiente','m'],['tipo','Plafón','sel',[['2x2','2 × 2 pies'],['2x4','2 × 4 pies']],'2x2'],['desp','Desperdicio (fracción: 0.05 = 5 %)','','0.05']]},
+ {id:'techo',t:'Techo: fino e impermeabilización',i:ico('<path d="M4 34l28-18 28 18" fill="#f26b6b"/><path d="M10 34v18h44V34"/><path d="M4 34h56"/>'),
+  f:[['largo','Largo del techo','m'],['ancho','Ancho del techo','m'],['extra','Área extra (pretiles, zabaletas)','m²','0'],['fino','Fino de techo con mortero','chk',true],['imper','Impermeabilización asfáltica 4 mm','chk',true],['andamio','Andamio','chk']]},
+ {id:'acera',t:'Acera de hormigón',i:ico('<path d="M4 40l18-14h38L42 40z" fill="#f26b6b"/><path d="M4 40v8h38l18-14v-8M42 40v8"/>'),
+  f:[['largo','Largo','m'],['ancho','Ancho','m','1.20'],['espesor','Espesor','m','0.10'],['hormigon','Hormigón','sel',[['ind','Industrial 210 kg/cm²'],['obra','Hecho en obra']],'ind'],['dosif','Tipo de mezcla (si es en obra)','sel',DOS],['metodo','Método de mezclado (si es en obra)','sel',MET],['fibra','Fibra de polipropileno','chk',true]]},
+ {id:'excavacion',t:'Excavación y relleno',i:ico('<path d="M4 22h56"/><path d="M14 22v24h36V22" fill="#f26b6b"/><path d="M40 10l10 12M46 8l8 10"/>'),
+  f:[['largo','Largo de zanja','m'],['ancho','Ancho','m','0.60'],['prof','Profundidad','m','1.00'],['estructura','Volumen de la estructura dentro (zapata, etc.)','m³','0'],['caliche','Rellenar con caliche (bote de todo lo excavado)','chk',true],
+     ['sec','Bote (opcional)'],['esponj','Factor de esponjamiento del suelo (ej. 1.25)','',''],['camion','Capacidad del camión','m³','']]},
  {id:'ceramica',t:'Piso de cerámica',i:ico('<rect x="8" y="8" width="22" height="22" fill="#f26b6b"/><rect x="34" y="8" width="22" height="22"/><rect x="8" y="34" width="22" height="22"/><rect x="34" y="34" width="22" height="22" fill="#f26b6b"/>'),
-  f:[['largo','Largo','m'],['ancho','Ancho','m'],['pieza','Tamaño de la pieza (cuadrada)','sel',[['30','30 × 30 cm'],['40','40 × 40 cm'],['45','45 × 45 cm'],['50','50 × 50 cm'],['60','60 × 60 cm']],'40']]}
+  f:[['largo','Largo','m'],['ancho','Ancho','m'],['pieza','Tamaño de la pieza','sel',[['30','30 × 30 cm'],['40','40 × 40 cm'],['45','45 × 45 cm'],['50','50 × 50 cm'],['60','60 × 60 cm'],['20x60','20 × 60 cm'],['30x60','30 × 60 cm'],['60x120','60 × 120 cm']],'40'],['m2Caja','m² por caja (según la caja del producto)','m²','1.12'],
+     ['sec','Zócalo (opcional)'],['zocalo','Largo de zócalo','ml','0'],['zocaloAlto','Altura del zócalo','cm','10']]}
 ];
 function mod(id){return MODS.filter(function(m){return m.id===id;})[0];}
 
 var view={n:'home'};
-function go(v){view=v;render();window.scrollTo(0,0);}
+function go(v){if(window.__recargaPend&&v.n==='home'){location.reload();return;}view=v;render();window.scrollTo(0,0);}
 function header(t,back){return '<header class="top">'+(back?'<button data-a="back" aria-label="Volver">‹</button>':'')+'<h1>'+esc(t)+'</h1>'+(back?'':'<button data-a="ajustes" aria-label="Ajustes">⚙</button>')+'</header>';}
 
 function home(){
  var s=S();
  return header('Calculadora de Insumos')+'<div class="hero"><h2>'+esc(s.empresa||'Mi empresa')+'</h2><p>Calcula los materiales de tu obra. Elige un cálculo.</p></div><div class="grid">'+
   MODS.map(function(m){return '<button class="tile" data-a="mod" data-id="'+m.id+'"><div class="ico">'+m.i+'</div><span class="btn-tile">'+esc(m.t)+'</span></button>';}).join('')+'</div>'+
-  '<div class="bar"><button class="btn claro" data-a="proyecto">Proyecto ('+st.proyecto.length+')</button></div>'+
-  '<div class="foot">Valores por defecto de referencia: valídalos en Ajustes con tus dosificaciones y análisis.</div>';
+  '<div class="bar"><button class="btn claro" data-a="proyecto">Proyecto ('+st.proyecto.length+')</button><button class="btn claro" data-a="novedades">Novedades</button></div>'+
+  '<div class="foot">Versión '+C.VERSION+' · se actualiza sola al abrirla con internet.<br>Coeficientes de tus análisis P27 y AMAU; los marcados “por confirmar” valídalos en Ajustes.</div>';
 }
 function formHtml(m){
  var vals=Object.assign({},st.ult[m.id]||{});
@@ -55,7 +70,7 @@ function formHtml(m){
   var k=f[0];
   if(k==='sec'){h+='<h3 style="margin-top:16px;font-size:14px;color:#6b7a90">'+esc(f[1])+'</h3>';return;}
   var v=vals[k]; 
-  if(f[2]==='chk'){h+='<label class="chk"><input type="checkbox" name="'+k+'"'+(v?' checked':'')+'>'+esc(f[1])+'</label>';return;}
+  if(f[2]==='chk'){var on=v===undefined?f[3]===true:v;h+='<label class="chk"><input type="checkbox" name="'+k+'"'+(on?' checked':'')+'>'+esc(f[1])+'</label>';return;}
   if(f[2]==='sel'){var L=opts(f[3]);var d=v!==undefined?v:(f[4]!==undefined?f[4]:(f[3]===DOS?S().dosifSel:L[0][0]));
    h+='<div class="field"><label>'+esc(f[1])+'</label><select name="'+k+'">'+L.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===d?' selected':'')+'>'+esc(o[1])+'</option>';}).join('')+'</select></div>';return;}
   var dv=v!==undefined?v:(f[3]!==undefined?f[3]:'');
@@ -66,6 +81,8 @@ function formHtml(m){
 function readForm(m){
  var o={};m.f.forEach(function(f){var k=f[0];if(k==='sec')return;var el=$app.querySelector('[name="'+k+'"]');if(!el)return;o[k]=f[2]==='chk'?el.checked:el.value;});return o;
 }
+function syncAcera(){var el=$app.querySelector('[name="hormigon"]');if(!el)return;var ob=el.value==='obra';
+ ['dosif','metodo'].forEach(function(k){var e=$app.querySelector('[name="'+k+'"]');if(e)e.closest('.field').style.display=ob?'':'none';});}
 function syncHormigon(){var el=$app.querySelector('[name="modo"]');if(!el)return;var dim=el.value==='dim';
  ['volumen'].forEach(function(k){var e=$app.querySelector('[name="'+k+'"]');if(e)e.closest('.field').style.display=dim?'none':'';});
  ['largo','ancho','espesor'].forEach(function(k){var e=$app.querySelector('[name="'+k+'"]');if(e)e.closest('.field').style.display=dim?'':'none';});}
@@ -86,13 +103,15 @@ function agg(){var map={},ord=[];st.proyecto.forEach(function(p){p.items.forEach
  return ord.map(function(k){var x=map[k];x.comprar=x.red==='ceil'?Math.ceil(x.cant-1e-9):Math.round(x.cant*100)/100;return x;});}
 function proyView(){
  var s=S();
+ var datos='<div class="card noprint"><div class="field"><label>Nombre del proyecto</label><input type="text" data-pj="proyNombre" value="'+esc(st.proyNombre||'')+'"></div><div class="field"><label>Cliente</label><input type="text" data-pj="proyCliente" value="'+esc(st.proyCliente||'')+'"></div></div>';
  var body=st.proyecto.length?('<div class="lista">'+st.proyecto.map(function(p,i){return '<div class="item"><div><b>'+esc(p.titulo)+'</b><small>'+esc(p.resumen)+'</small></div><button class="x" data-a="del" data-i="'+i+'">✕</button></div>';}).join('')+'</div>'):'';
- return header('Proyecto',true)+'<div class="card"><div class="res-head">'+logoHtml(s)+'<div class="sub">Resumen de materiales · '+new Date().toLocaleDateString('es-DO')+'</div></div><div style="height:10px"></div>'+
+ return header('Proyecto',true)+datos+'<div class="card"><div class="res-head">'+logoHtml(s)+(st.proyNombre?'<div class="emp" style="font-size:15px;margin-top:6px">'+esc(st.proyNombre)+'</div>':'')+(st.proyCliente?'<div class="sub">Cliente: '+esc(st.proyCliente)+'</div>':'')+'<div class="sub">Resumen de materiales · '+new Date().toLocaleDateString('es-DO')+'</div></div><div style="height:10px"></div>'+
   (st.proyecto.length?tabla(agg()):'<div class="vacio">Aún no has agregado cálculos.</div>')+'</div>'+
-  (st.proyecto.length?'<div class="card"><h3>Cálculos incluidos</h3>'+body+'</div><div class="bar noprint"><button class="btn claro" data-a="csv">Copiar CSV</button><button class="btn claro" data-a="print">Imprimir / PDF</button><button class="btn claro" data-a="clear">Vaciar</button></div>':'');
+  (st.proyecto.length?'<div class="card"><h3>Cálculos incluidos</h3>'+body+'</div><div class="bar noprint"><button class="btn claro" data-a="csvdl">Descargar CSV</button><button class="btn claro" data-a="csv">Copiar CSV</button></div><div class="bar noprint"><button class="btn claro" data-a="print">Imprimir / PDF</button><button class="btn claro" data-a="clear">Vaciar</button></div>':'');
 }
 function ajView(){
  var s=S(),a=st.ajustes,d=s;
+ function sel(path,label,o,val){return '<div class="field"><label>'+label+'</label><select data-s="'+path+'">'+o.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===val?' selected':'')+'>'+esc(x[1])+'</option>';}).join('')+'</select></div>';}
  function n(path,label,unit,val){return '<div class="field"><label>'+label+'</label><div class="row"><input type="number" step="any" inputmode="decimal" data-p="'+path+'" value="'+val+'"><span class="u">'+unit+'</span></div></div>';}
  return header('Ajustes',true)+
  '<div class="card"><h3>Empresa (aparece en resultados)</h3>'+
@@ -100,25 +119,46 @@ function ajView(){
  '<div class="field"><label>Responsable</label><input type="text" data-t="responsable" value="'+esc(s.responsable)+'"></div>'+
  '<div class="field"><label>Teléfono</label><input type="text" data-t="telefono" value="'+esc(s.telefono)+'"></div>'+
  '<div class="field"><label>Logo</label>'+(s.logo?'<img class="logo-prev" src="'+s.logo+'">':'')+'<input type="file" accept="image/*" id="logo"></div></div>'+
+ '<div class="card"><h3>Criterios de cálculo</h3>'+
+ sel('bloquesCriterio','Bloques por m²',[['p27','P27 AP-003: '+d.bloquesM2P27+' u/m² (incluye desperdicio)'],['geo','Por medidas del bloque + desperdicio']],d.bloquesCriterio)+
+ sel('pintura.criterio','Consumo de pintura',[['p27','P27: AP-015 / AP-079 / AP-023'],['construapp','ConstruApp: rendimiento por galón']],d.pintura.criterio)+
+ '<div class="two">'+n('bloquesM2P27','Bloques P27','u/m²',d.bloquesM2P27)+'</div></div>'+
  '<div class="card"><h3>Desperdicios</h3><div class="two">'+
  n('desp.bloque','Bloques','fracción',d.desp.bloque)+n('desp.concreto','Hormigón','fracción',d.desp.concreto)+n('desp.mortero','Mortero','fracción',d.desp.mortero)+n('desp.acero','Acero','fracción',d.desp.acero)+n('desp.pintura','Pintura','fracción',d.desp.pintura)+n('desp.ceramica','Cerámica','fracción',d.desp.ceramica)+'</div></div>'+
  '<div class="card"><h3>Dosificaciones (por m³ de hormigón)</h3>'+Object.keys(d.dosif).map(function(k){var x=d.dosif[k];return '<div style="margin-bottom:10px"><b style="font-size:13px">'+esc(x.nombre)+'</b><div class="two">'+n('dosif.'+k+'.cem','Cemento','fda',x.cem)+n('dosif.'+k+'.arena','Arena','m³',x.arena)+n('dosif.'+k+'.grava','Grava','m³',x.grava)+n('dosif.'+k+'.agua','Agua','gal',x.agua)+'</div></div>';}).join('')+'<h3 style="margin-top:6px">Mortero 1:3 para bloques (por m³)</h3><div class="two">'+n('mortero.cem','Cemento','fda',d.mortero.cem)+n('mortero.arena','Arena','m³',d.mortero.arena)+n('mortero.agua','Agua','gal',d.mortero.agua)+'</div></div>'+
   '<div class="card"><h3>Pintura y cerámica</h3><div class="two">'+
  n('pintura.rend','Rendimiento pintura','m²/gal·mano',d.pintura.rend)+n('pintura.selladorRend','Rendimiento sellador','m²/gal',d.pintura.selladorRend)+n('ceramica.m2Caja','Cerámica por caja','m²',d.ceramica.m2Caja)+n('ceramica.pegatodo','Pegatodo','fda/m²',d.ceramica.pegatodo)+n('ceramica.derretido','Derretido','fda/m²',d.ceramica.derretido)+n('ceramica.separadores','Separadores','fda/m²',d.ceramica.separadores)+n('ceramica.estopa','Estopa','lb/m²',d.ceramica.estopa)+'</div></div>'+
+ '<div class="card"><h3>Pañete y morteros (P27 / AMAU)</h3><div class="two">'+
+ n('panete.muro','Pañete de muro','m³/m²',d.panete.muro)+n('panete.techo','Fino de techo','m³/m²',d.panete.techo)+n('panete.canto','Cantos','m³/ml',d.panete.canto)+n('panete.mocheta','Mochetas','m³/ml',d.panete.mocheta)+
+ n('mortero14.cem','Mortero 1:4: cemento','fda/m³',d.mortero14.cem)+n('mortero14.arenaFina','Mortero 1:4: arena fina','m³/m³',d.mortero14.arenaFina)+n('mortero14.cal','Mortero 1:4: cal','fda/m³',d.mortero14.cal)+n('mortero14.agua','Mortero 1:4: agua','gal/m³',d.mortero14.agua)+'</div></div>'+
+ '<div class="card"><h3>Pintura P27 (gal por m²)</h3><div class="two">'+n('pintura.p27.mano1','Acrílica 1 mano','gal/m²',d.pintura.p27.mano1)+n('pintura.p27.manos2','Acrílica 2 manos','gal/m²',d.pintura.p27.manos2)+n('pintura.p27.masilla','Masilla','gal/m²',d.pintura.p27.masilla)+n('pintura.p27.primer','Primer','gal/m²',d.pintura.p27.primer)+'</div></div>'+
+ '<div class="card"><h3>Plafón, techo, acera y relleno</h3><div class="two">'+n('plafon.caida','Plafón: caída + amarre del alambre','m',d.plafon.caida)+n('plafon.desp','Plafón: desperdicio','fracción',d.plafon.desp)+
+ n('imper.rollo','Impermeab.: rollos','u/m²',d.imper.rollo)+n('imper.primer','Impermeab.: primer','u/m²',d.imper.primer)+n('imper.gas','Impermeab.: gas','u/m²',d.imper.gas)+
+ n('acera.fibra','Acera: fibra','fda/m²',d.acera.fibra)+n('relleno.caliche','Relleno: caliche','m³/m³',d.relleno.caliche)+n('relleno.compactadorHr','Relleno: compactador','hr/m³',d.relleno.compactadorHr)+'</div></div>'+
  '<div class="card"><h3>Otros</h3><div class="two">'+n('anclajeV','Anclaje vertical muro','m',d.anclajeV)+n('arranqueCol','Arranque columna','m',d.arranqueCol)+n('ganchoEstribo','Gancho de estribo','m',d.ganchoEstribo)+n('alambreLbQQ','Alambre por qq de acero','lb',d.alambreLbQQ)+n('recubrimiento.zapata','Recubrimiento zapata','m',d.recubrimiento.zapata)+n('recubrimiento.columna','Recubrimiento columna','m',d.recubrimiento.columna)+n('recubrimiento.viga','Recubrimiento viga','m',d.recubrimiento.viga)+n('recubrimiento.losa','Recubrimiento losa','m',d.recubrimiento.losa)+'</div></div>'+
- '<div class="bar"><button class="btn claro" data-a="reset">Restablecer valores</button></div><div class="foot">Los valores son de referencia. Cámbialos según tus análisis de precios y las fichas de los fabricantes.</div>';
+ '<div class="card"><h3>Respaldo de datos</h3><p style="font-size:13px;color:#6b7a90;margin:0 0 10px">Guarda en un archivo tus ajustes, logo y proyecto, para pasarlos a otro equipo o recuperarlos.</p><div class="bar" style="padding:0"><button class="btn claro" data-a="backup">Descargar respaldo</button><label class="btn claro" style="text-align:center">Cargar respaldo<input type="file" accept=".json,application/json" id="restore" style="display:none"></label></div></div>'+
+ '<div class="bar"><button class="btn claro" data-a="reset">Restablecer valores</button></div><div class="foot">Versión '+C.VERSION+'. Los valores son de referencia. Cámbialos según tus análisis de precios y las fichas de los fabricantes.</div>';
+}
+function novView(){
+ return header('Novedades',true)+C.NOVEDADES.map(function(n){return '<div class="card"><h3>Versión '+esc(n.v)+' <small style="color:#6b7a90;font-weight:400">· '+esc(n.f)+'</small></h3><ul style="padding-left:18px;margin:0;line-height:1.5;font-size:14px">'+n.t.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>';}).join('')+
+ '<div class="bar"><button class="btn claro" data-a="buscarAct">Buscar actualización ahora</button></div><div class="foot">Versión instalada: '+C.VERSION+'</div>';
 }
 function setPath(o,p,v){var k=p.split('.'),c=o;for(var i=0;i<k.length-1;i++){c[k[i]]=c[k[i]]||{};c=c[k[i]];}c[k[k.length-1]]=v;}
 
 function render(){
- $app.innerHTML=view.n==='home'?home():view.n==='mod'?modView():view.n==='res'?resView():view.n==='proy'?proyView():ajView();
+ $app.innerHTML=view.n==='home'?home():view.n==='mod'?modView():view.n==='res'?resView():view.n==='proy'?proyView():view.n==='nov'?novView():ajView();
  if(view.n==='mod'&&view.id==='hormigon')syncHormigon();
+ if(view.n==='mod'&&view.id==='acera')syncAcera();
 }
 $app.addEventListener('change',function(e){
  var t=e.target;
  if(t.name==='modo')syncHormigon();
+ if(t.name==='hormigon')syncAcera();
+ if(view.n==='proy'&&t.dataset.pj){st[t.dataset.pj]=t.value;save();render();}
  if(view.n==='aj'){
   if(t.dataset.p){setPath(st.ajustes,t.dataset.p,C.num(t.value));save();}
+  else if(t.dataset.s){setPath(st.ajustes,t.dataset.s,t.value);save();render();}
+  else if(t.id==='restore'&&t.files[0]){var fr2=new FileReader();fr2.onload=function(){try{var o=JSON.parse(fr2.result);if(!o||typeof o!=='object'||!o.ajustes)throw 0;st=Object.assign(st,{ajustes:o.ajustes||{},proyecto:o.proyecto||[],ult:o.ult||{},proyNombre:o.proyNombre||'',proyCliente:o.proyCliente||''});save();render();toast('Respaldo cargado');}catch(e){toast('Archivo de respaldo no válido');}};fr2.readAsText(t.files[0]);}
   else if(t.dataset.t){st.ajustes[t.dataset.t]=t.value;save();}
   else if(t.id==='logo'&&t.files[0]){var fr=new FileReader();fr.onload=function(){var img=new Image();img.onload=function(){var k=Math.min(1,400/img.width),cv=document.createElement('canvas');cv.width=img.width*k;cv.height=img.height*k;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);st.ajustes.logo=cv.toDataURL('image/png');save();render();};img.src=fr.result;};fr.readAsDataURL(t.files[0]);}
  }
@@ -134,13 +174,42 @@ $app.addEventListener('click',function(e){
   var resumen=view.res.items.slice(0,3).map(function(i){return i.nombre+' '+fmt(i.cant)+' '+i.und;}).join(' · ');
   st.proyecto.push({titulo:m2.t,resumen:resumen,items:view.res.items.map(function(i){return {nombre:i.nombre,und:i.und,cant:i.cant,red:i.red};})});save();toast('Agregado al proyecto');}
  else if(a==='del'){st.proyecto.splice(+b.dataset.i,1);save();render();}
- else if(a==='clear'){st.proyecto=[];save();render();}
+ else if(a==='clear'){if(window.confirm&&!window.confirm('¿Vaciar el proyecto?'))return;st.proyecto=[];save();render();}
  else if(a==='print'){try{window.print();}catch(err){toast('Impresión no disponible aquí');}}
- else if(a==='csv'){var rows=[['Material','Unidad','Cantidad','A comprar']].concat(agg().map(function(i){return [i.nombre,i.und,i.cant.toFixed(2),i.comprar];}));
-  var csv=rows.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(';');}).join('\n');
+ else if(a==='csv'){var csv=csvTxt();
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(csv).then(function(){toast('CSV copiado');},function(){toast('No se pudo copiar');});}else toast('No se pudo copiar');}
+ else if(a==='novedades')go({n:'nov'});
+ else if(a==='buscarAct'){buscarAct(true);}
+ else if(a==='csvdl'){descargar(csvTxt(),(st.proyNombre||'proyecto').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_')+'_materiales.csv','text/csv;charset=utf-8');}
+ else if(a==='backup'){descargar(JSON.stringify({app:'calculadora-insumos',version:C.VERSION,fecha:new Date().toISOString(),ajustes:st.ajustes,proyecto:st.proyecto,ult:st.ult,proyNombre:st.proyNombre,proyCliente:st.proyCliente},null,1),'respaldo_calculadora_'+new Date().toISOString().slice(0,10)+'.json','application/json');}
  else if(a==='reset'){st.ajustes={};save();render();toast('Valores restablecidos');}
 });
-if('serviceWorker' in navigator){window.addEventListener('load',function(){try{navigator.serviceWorker.register('sw.js').catch(function(){});}catch(e){}});}
+function csvTxt(){var rows=[];if(st.proyNombre)rows.push(['Proyecto',st.proyNombre]);if(st.proyCliente)rows.push(['Cliente',st.proyCliente]);
+ rows=rows.concat([['Material','Unidad','Cantidad','A comprar']]).concat(agg().map(function(i){return [i.nombre,i.und,i.cant.toFixed(2),i.comprar];}));
+ return '\ufeff'+rows.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(';');}).join('\r\n');}
+function descargar(txt,nombre,tipo){try{var b=new Blob([txt],{type:tipo}),u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download=nombre;document.body.appendChild(l);l.click();setTimeout(function(){URL.revokeObjectURL(u);l.remove();},500);}catch(e){toast('No se pudo descargar aquí');}}
+
+/* ---- actualización automática ---- */
+var swReg=null,recargando=false;
+function buscarAct(manual){
+ if(!swReg){if(manual)toast('Actualización automática no disponible en esta vista');return;}
+ swReg.update().then(function(){if(manual&&!swReg.installing&&!swReg.waiting)toast('Ya tienes la última versión ('+C.VERSION+')');}).catch(function(){if(manual)toast('Sin conexión: se buscará al abrir con internet');});
+}
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+ try{
+  navigator.serviceWorker.addEventListener('controllerchange',function(){if(recargando)return;recargando=true;
+   if(view.n==='mod'||view.n==='aj'||view.n==='proy'){window.__recargaPend=true;toast('Versión nueva lista: se aplica al volver al inicio');}else location.reload();});
+  window.addEventListener('load',function(){
+   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){
+    swReg=r;r.update().catch(function(){});
+    r.addEventListener('updatefound',function(){var w=r.installing;if(w)w.addEventListener('statechange',function(){if(w.state==='installed'&&navigator.serviceWorker.controller)toast('Instalando la versión nueva…');});});
+   }).catch(function(){});
+  });
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&swReg)swReg.update().catch(function(){});});
+  setInterval(function(){if(swReg)swReg.update().catch(function(){});},60*60*1000);
+ }catch(e){}
+}
+if(st.verVista!==C.VERSION){var primera=!st.verVista&&!st.proyecto.length&&!Object.keys(st.ajustes).length;st.verVista=C.VERSION;save();if(!primera)view={n:'nov'};}
 render();
+if(view.n==='nov')setTimeout(function(){toast('Actualizada a la versión '+C.VERSION);},300);
 })();

@@ -22,10 +22,10 @@ r=C.M.hormigon({modo:'vol',volumen:1,dosif:'1:3:5',metodo:'lig'},S);
 eq('1:3:5 cemento',get(r,'Cemento').cant,6.4*1.05,1e-9); eq('1:3:5 arena',get(r,'Arena').cant,0.5229*1.05,1e-9);
 if(get(r,'Mezclado con ligadora').cant<1.04) {fails++;console.log('FALLA metodo');}
 // 4) Pintura ConstruApp 7x3 dos manos: 1.65 gl; aplicacion 21 m2; andamios 21 m2
-r=C.M.pintura({largo:7,alto:3,aberturas:0,techo:0,manos:2,sellador:false,andamio:true},S);
+r=C.M.pintura({largo:7,alto:3,aberturas:0,techo:0,manos:2,sellador:false,andamio:true,criterio:'construapp'},S);
 eq('pintura gal (1.65)',get(r,'Pintura').cant,1.65,1e-9); eq('aplicacion',get(r,'Aplicaci').cant,21,1e-9); eq('andamios',get(r,'Andamios').cant,21,1e-9);
 // 5) Muro 10x2.6 bloque 6": bloques y mortero P27
-r=C.M.muro({largo:10,alto:2.6,aberturas:0,bloque:'6',sepV:0,sepH:0,diamV:'3/8',diamH:'3/8',relleno:false},S);
+r=C.M.muro({largo:10,alto:2.6,aberturas:0,bloque:'6',sepV:0,sepH:0,diamV:'3/8',diamH:'3/8',relleno:false},C.settings({bloquesCriterio:'geo'}));
 eq('bloques 6"',get(r,'Bloques').cant,26/(0.41*0.21)*1.05,1e-6);
 const vm=26*0.024*1.30; eq('cemento mortero',get(r,'Cemento').cant,vm*11.51,1e-6);
 // 6) Muro 8" refuerzo vertical: 14 varillas x 3.0 m
@@ -46,4 +46,37 @@ const nC=Math.ceil(9.85/0.2-1e-9)+1, lC=(0.6-0.15)+2*(0.3-0.15);
 const qC=nC*lC*0.56/45.359237, nB=Math.ceil(10/0.4-1e-9)+1, lB=0.9+0.3-0.075+0.4, qB=nB*lB*0.56/45.359237;
 eq('zapata muro 3/8 (cangrejos+bastones)',get(r,'Acero Ø 3/8').cant,qC+qB,1e-6);
 eq('zapata muro MO ml',get(r,'Mano de obra').cant,10,1e-9);
+
+// ===== v3 =====
+// 10) Muro P27: 13 u/m2
+r=C.M.muro({largo:10,alto:2.6,aberturas:0,bloque:'8',sepV:0,sepH:0,diamV:'3/8',diamH:'3/8',relleno:false},S);
+eq('bloques P27 13/m2 (338)',get(r,'Bloques').comprar,338,0);
+// 11) Pintura P27 2 manos 21 m2: 1.764 gal; masilla 0.65877; primer 1.764
+r=C.M.pintura({largo:7,alto:3,aberturas:0,techo:0,manos:2,sellador:true,andamio:false},S);
+eq('pintura P27 gal',get(r,'Pintura acr').cant,21*0.084,1e-9); eq('masilla P27',get(r,'Masilla').cant,21*0.03137,1e-9); eq('primer P27',get(r,'Pintura primer').cant,21*0.084,1e-9);
+r=C.M.pintura({largo:7,alto:3,aberturas:0,techo:0,manos:1},S); eq('pintura P27 1 mano',get(r,'Pintura acr').cant,21*0.04609,1e-9);
+// 12) Panete: muro 10x2.6 2 caras = 52 m2; cantos 5 ml; mochetas 4 ml
+r=C.M.panete({largo:10,alto:2.6,aberturas:0,caras:2,techo:0,cantos:5,mochetas:4,andamio:true},S);
+const vP=52*0.0325+5*0.0325+4*0.0104;
+eq('panete cemento',get(r,'Cemento').cant,vP*9.21,1e-9); eq('panete arena fina',get(r,'Arena fina').cant,vP*1.071,1e-9);
+eq('panete cal',get(r,'Cal').cant,vP*3.213,1e-9); eq('panete agua',get(r,'Agua').cant,vP*45.24,1e-9);
+// 13) Sheetrock AP-110 con 30.11 m2 reproduce el analisis
+r=C.M.sheetrock({largo:30.11,alto:1,aberturas:0,caras:2,plancha:'sr',esquineros:0,andamio:true},S);
+eq('SR planchas 23',get(r,'Planchas').cant,23,1e-9); eq('SR paral 19',get(r,'Paral').cant,19,1e-9); eq('SR masilla 3.62',get(r,'Masilla').cant,3.62,1e-9); eq('SR andamio 16',get(r,'Andamio').cant,16,1e-9);
+// 14) Plafon 2x2 casa 7x3 (habitacion 2.70x4.80): cuadricula 8x5=40
+r=C.M.plafon({largo:4.8,ancho:2.7,tipo:'2x2',desp:0},S);
+eq('plafon 2x2 4.8x2.7',get(r,'Plafones').cant,Math.ceil(4.8/0.6096)*Math.ceil(2.7/0.6096),0);
+eq('cross tee 4 = n/2',get(r,"Cross Tee 4").cant,20,1e-9);
+// 15) Techo 10x8 imper: rollos 80*0.115=9.2 -> 10
+r=C.M.techo({largo:10,ancho:8,extra:0,fino:true,imper:true},S);
+eq('rollos',get(r,'Rollo').comprar,10,0); eq('fino cemento',get(r,'Cemento').cant,80*0.035*9.21,1e-9);
+// 16) Acera 10x1.2x0.10 industrial: 1.26 m3
+r=C.M.acera({largo:10,ancho:1.2,espesor:0.10,hormigon:'ind',fibra:true},S); eq('acera hormigon',get(r,'Hormigón 210').cant,1.26,1e-9); eq('fibra',get(r,'Fibra').cant,1.2,1e-9);
+// 17) Excavacion 10x0.6x1 con zapata 1.8 m3, caliche, esponj 1.3, camion 6
+r=C.M.excavacion({largo:10,ancho:0.6,prof:1,estructura:1.8,caliche:true,esponj:1.3,camion:6},S);
+eq('caliche',get(r,'Material de relleno').cant,4.2*1.25,1e-9); eq('compactador',get(r,'Compactador').cant,2.1,1e-9);
+eq('viajes',get(r,'Viajes').comprar,2,0);
+// 18) Ceramica 60x120 rectangular + zocalo
+r=C.M.ceramica({largo:4,ancho:5,pieza:'60x120',m2Caja:1.44,zocalo:18,zocaloAlto:10},S);
+eq('piezas 60x120',get(r,'Piezas de cer').comprar,Math.ceil(22/0.72-1e-9),0); eq('zocalo piezas',get(r,'Piezas para z').cant,18*1.1/(12*0.6),1e-9);
 console.log(fails? ('\nFALLAS: '+fails):'\nTodas las pruebas pasan'); process.exit(fails?1:0);

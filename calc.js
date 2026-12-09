@@ -7,6 +7,7 @@
   // Masa lineal nominal de varilla corrugada (ASTM A615), kg/m
   var REBAR = { '3/8': 0.560, '1/2': 0.994, '5/8': 1.552, '3/4': 2.235, '1': 3.973 };
 
+  var VERSION = '3.0';
   var DEFAULTS = {
     empresa: 'Constructora Rodi', telefono: '', responsable: '', logo: '',
     // desperdicios (fracción)
@@ -27,12 +28,31 @@
       '6': { nombre: '6"', esp: 0.15, L: 0.40, H: 0.20, junta: 0.01, pegaCm: 5, celdaCm2: 120 },
       '8': { nombre: '8"', esp: 0.20, L: 0.40, H: 0.20, junta: 0.01, pegaCm: 6, celdaCm2: 190 }
     },
+    // Criterio de bloques: 'p27' = 13 u/m² del análisis AP-003 (consumo del análisis, sin recargo adicional); 'geo' = cálculo por medidas + desperdicio
+    bloquesCriterio: 'p27', bloquesM2P27: 13,
+    // Mortero 1:4 para empañete por m³ (subanálisis S-03 AMAU: 1.05 m³ de mezcla [1.02 m³ arena fina + 3.06 fda de cal por m³] + 9.21 fda cemento + 45.24 gal agua)
+    mortero14: { cem: 9.21, arenaFina: 1.071, cal: 3.213, agua: 45.24 },
+    // Consumos de mortero 1:4 (ya incluyen 30 % de desperdicio): P27 AP-014 pañete, fino de techo P27, AP-008 cantos, AP-007 mochetas
+    panete: { muro: 0.0325, techo: 0.035, canto: 0.0325, mocheta: 0.0104 },
+    // P27 AP-110 muro de sheetrock (2 caras), cantidades del análisis para 30.11 m²
+    sheetrock: { base: 30.11, plancha: 23, tornPlancha: 3.91, paral: 19, durmiente: 7.23, esquinero: 3.02, tornEstr: 1.81, fulminantes: 0.34, cinta: 0.84, masilla: 3.62, andamio: 16 },
+    // P27 AP-112 esquineros metálicos en cantos, para 43.67 ml
+    esquinero: { base: 43.67, esquinero: 16, torn: 0.88, masilla: 0.88, andamio: 22 },
+    // Plafón suspendido (método por cuadrícula del calculador de plafones corregido)
+    plafon: { modulo: 0.6096, sepMain: 1.2192, largoMain: 3.6576, largoAng: 3.048, caida: 0.60, desp: 0.05 },
+    // P27 impermeabilización de losa por m²
+    imper: { rollo: 0.115, primer: 0.02, gas: 0.01 },
+    // AMAU 9.02 acera de hormigón pulida e=0.10 m, por m²
+    acera: { hormFactor: 1.05, fibra: 0.1, mortero: 0.002 },
+    // P27 AP-125 relleno de zanja con caliche, por m³
+    relleno: { caliche: 1.25, compactadorHr: 0.5 },
     anclajeV: 0.40,             // anclaje/empalme de varillas verticales: muros y pichones de zapata (m)
     arranqueCol: 0.50,          // arranque/empalme de varillas de columna (m)
     ganchoEstribo: 0.10,        // extensión de gancho por extremo del estribo (m)
     recubrimiento: { zapata: 0.075, columna: 0.04, viga: 0.04, losa: 0.025 },
     alambreLbQQ: 2.0,           // alambre de amarre #18, lb por qq de acero (P27: 0.1516 lb por 0.0765 qq)
-    pintura: { rend: 28, selladorRend: 35, manosDef: 2 },     // m² por galón y por mano
+    pintura: { criterio: 'p27', rend: 28, selladorRend: 35, manosDef: 2,  // rend: m² por galón y por mano (calibrado con ConstruApp)
+      p27: { mano1: 0.04609, manos2: 0.084, masilla: 0.03137, primer: 0.084 } }, // gal/m²: AP-079, AP-015, masilla AP-015, primer AP-023
     ceramica: { m2Caja: 1.12, pegatodo: 0.25, derretido: 0.09, separadores: 0.35, estopa: 0.03 } // por m² (coeficientes P27)
   };
 
@@ -115,9 +135,14 @@
     var area = Math.max(0, largo * alto - ab);
     var B = S.bloques[inp.bloque];
     var n = 1 / ((B.L + B.junta) * (B.H + B.junta));
-    acc.add('blo', 'Bloques de hormigón ' + B.nombre, 'u', area * n * (1 + S.desp.bloque), 'ceil');
     acc.note('Área neta de muro = ' + fmt(largo, 2) + ' × ' + fmt(alto, 2) + ' − ' + fmt(ab, 2) + ' = ' + fmt(area, 2) + ' m².');
-    acc.note('Bloques por m² = 1 ÷ ((' + B.L + ' + ' + B.junta + ') × (' + B.H + ' + ' + B.junta + ')) = ' + fmt(n, 2) + ' u/m²; + ' + fmt(S.desp.bloque * 100, 0) + ' % desperdicio.');
+    if (S.bloquesCriterio === 'p27') {
+      acc.add('blo', 'Bloques de hormigón ' + B.nombre, 'u', area * S.bloquesM2P27, 'ceil');
+      acc.note('Bloques = ' + fmt(area, 2) + ' m² × ' + S.bloquesM2P27 + ' u/m² (consumo del análisis P27 AP-003; no se suma otro desperdicio).');
+    } else {
+      acc.add('blo', 'Bloques de hormigón ' + B.nombre, 'u', area * n * (1 + S.desp.bloque), 'ceil');
+      acc.note('Bloques por m² = 1 ÷ ((' + B.L + ' + ' + B.junta + ') × (' + B.H + ' + ' + B.junta + ')) = ' + fmt(n, 2) + ' u/m²; + ' + fmt(S.desp.bloque * 100, 0) + ' % desperdicio.');
+    }
     var mm = S.mortero.m3m2[inp.bloque];
     mortero(acc, S, area * mm * (1 + S.desp.mortero), 'Mortero de pega (' + mm + ' m³/m² + ' + fmt(S.desp.mortero * 100, 0) + ' % desperdicio)');
     acc.assume('Mortero por m²: 0.032 m³ para bloque de 8" tomado del análisis P27 (0.0416 con 30 % de desperdicio); 4" y 6" escalados por espesor (hipótesis por confirmar).');
@@ -231,32 +256,204 @@
     var areaM = Math.max(0, num(inp.largo) * num(inp.alto) - num(inp.aberturas));
     var area = areaM + num(inp.techo);
     var manos = Math.max(1, Math.round(num(inp.manos) || S.pintura.manosDef));
-    acc.add('pin', 'Pintura acrílica', 'gal', area * manos * (1 + S.desp.pintura) / S.pintura.rend, 'ceil');
-    if (inp.sellador) acc.add('sel', 'Sellador / primer (1 mano)', 'gal', area * (1 + S.desp.pintura) / S.pintura.selladorRend, 'ceil');
+    var P = S.pintura, crit = inp.criterio || P.criterio;
+    acc.note('Área a pintar = ' + fmt(area, 2) + ' m² (muros netos + techo).');
+    if (crit === 'p27') {
+      var k = manos === 1 ? P.p27.mano1 : P.p27.manos2 * manos / 2;
+      acc.add('pin', 'Pintura acrílica', 'gal', area * k, 'ceil');
+      acc.note('Pintura = ' + fmt(area, 2) + ' m² × ' + fmt(k, 5) + ' gal/m² (' + (manos === 1 ? 'AP-079, 1 mano' : 'AP-015: 0.084 gal/m² por 2 manos') + ').');
+      if (inp.masilla !== false) { acc.add('mas', 'Masilla', 'gal', area * P.p27.masilla, 'ceil'); acc.note('Masilla = área × ' + P.p27.masilla + ' gal/m² (AP-015).'); }
+      if (inp.sellador) { acc.add('sel', 'Pintura primer (1 mano)', 'gal', area * P.p27.primer, 'ceil'); acc.note('Primer = área × ' + P.p27.primer + ' gal/m² (AP-023).'); }
+      acc.assume('Consumos del análisis P27 (AP-015, AP-079, AP-023); el 5 % de material gastable del análisis es un monto, no galones.');
+    } else {
+      acc.add('pin', 'Pintura acrílica', 'gal', area * manos * (1 + S.desp.pintura) / P.rend, 'ceil');
+      if (inp.sellador) acc.add('sel', 'Sellador / primer (1 mano)', 'gal', area * (1 + S.desp.pintura) / P.selladorRend, 'ceil');
+      acc.note('Pintura = área × manos × (1 + ' + fmt(S.desp.pintura * 100, 0) + ' %) ÷ ' + P.rend + ' m²/gal.');
+      acc.assume('Criterio ConstruApp: ' + P.rend + ' m² por galón y por mano (calibrado con un caso de ConstruApp con 10 % de desperdicio).');
+    }
     acc.add('apl', 'Aplicación de ' + manos + ' mano' + (manos > 1 ? 's' : ''), 'm²', area);
     if (inp.andamio) acc.add('and', 'Andamios y góndolas', 'm²', area);
-    acc.note('Área a pintar = ' + fmt(area, 2) + ' m² (muros netos + techo).');
-    acc.note('Pintura = área × manos × (1 + ' + fmt(S.desp.pintura * 100, 0) + ' %) ÷ ' + S.pintura.rend + ' m²/gal.');
-    acc.assume('Rendimiento de ' + S.pintura.rend + ' m² por galón y por mano (coincide con un caso de ConstruApp con 10 % de desperdicio): ajustar a la ficha del fabricante.');
     return acc.result();
   };
 
   M.ceramica = function (inp, S) {
     var acc = new Acc();
     var area = num(inp.largo) * num(inp.ancho);
-    var p = num(inp.pieza) / 100, C = S.ceramica, d = S.desp.ceramica;
+    var dims = String(inp.pieza || '40').split('x'), pa = num(dims[0]) / 100, pb = num(dims[1] || dims[0]) / 100;
+    var C = S.ceramica, d = S.desp.ceramica, m2c = num(inp.m2Caja) || C.m2Caja;
     var areaD = area * (1 + d);
-    acc.add('cer', 'Piezas de cerámica ' + inp.pieza + ' × ' + inp.pieza + ' cm', 'u', areaD / (p * p), 'ceil');
-    acc.add('caj', 'Cajas de cerámica (' + C.m2Caja + ' m²/caja)', 'caja', areaD / C.m2Caja, 'ceil');
+    var nom = Math.round(pa * 100) + ' × ' + Math.round(pb * 100) + ' cm';
+    acc.add('cer', 'Piezas de cerámica ' + nom, 'u', areaD / (pa * pb), 'ceil');
+    acc.add('caj', 'Cajas de cerámica (' + m2c + ' m²/caja)', 'caja', areaD / m2c, 'ceil');
+    var zml = num(inp.zocalo), zh = num(inp.zocaloAlto) / 100;
+    if (zml > 0 && zh > 0) {
+      var tiras = Math.max(1, Math.floor(Math.max(pa, pb) / zh + 1e-9)), largoT = Math.min(pa, pb);
+      var piezasZ = zml * (1 + d) / (tiras * largoT);
+      acc.add('zoc', 'Piezas para zócalo (cortadas de ' + nom + ')', 'u', piezasZ, 'ceil');
+      acc.note('Zócalo: ' + fmt(zml, 2) + ' ml + ' + fmt(d * 100, 0) + ' % ÷ (' + tiras + ' tiras de ' + fmt(zh * 100, 0) + ' cm por pieza × ' + fmt(largoT, 2) + ' m) = ' + fmt(piezasZ, 1) + ' piezas.');
+      acc.assume('Zócalo cortado de la misma pieza (tiras a lo largo del lado mayor); pega del zócalo con los coeficientes por m² de AP-011 aplicados a su área (derivado, por confirmar).');
+      area += zml * zh;
+    }
     acc.add('peg', 'Pegatodo', 'fda', area * C.pegatodo, 'ceil');
     acc.add('der', 'Derretido (fragua)', 'fda', area * C.derretido, 'ceil');
     acc.add('sep', 'Separadores', 'fda', area * C.separadores, 'ceil');
     acc.add('est', 'Estopa', 'lb', area * C.estopa);
     acc.note('Área = ' + fmt(area, 2) + ' m² + ' + fmt(d * 100, 0) + ' % de desperdicio por cortes = ' + fmt(areaD, 2) + ' m².');
-    acc.note('Pegatodo, derretido, separadores y estopa con los coeficientes por m² del análisis P27 (por confirmar contra el Excel).');
+    acc.note('Pegatodo 0.25 fda, derretido 0.09 fda, separadores 0.35 fda y estopa 0.03 lb por m²: análisis P27 AP-011 (verificado contra la base).');
+    acc.assume('Cajas: m² por caja según el producto (dato de la caja); en AMAU 12.30 el pegatodo es 0.14 fda/m², aquí se usa el P27.');
     return acc.result();
   };
 
-  root.Calc = { M: M, DEFAULTS: DEFAULTS, settings: settings, REBAR: REBAR, QQ_KG: QQ_KG, GAL_L: GAL_L, num: num, fmt: fmt, merge: merge, clone: clone };
+
+  /* ---- mortero 1:4 para empañete (subanálisis S-03 AMAU) ---- */
+  function mortero14(acc, S, vol, etiqueta) {
+    var M = S.mortero14;
+    acc.add('cem', 'Cemento gris', 'fda', vol * M.cem, 'ceil');
+    acc.add('arf', 'Arena fina', 'm³', vol * M.arenaFina);
+    acc.add('cal', 'Cal hidratada (50 lb)', 'fda', vol * M.cal, 'ceil');
+    acc.add('agu', 'Agua', 'gal', vol * M.agua);
+    acc.note((etiqueta || 'Mortero 1:4') + ': ' + fmt(vol, 4) + ' m³ × (' + M.cem + ' fda cemento, ' + M.arenaFina + ' m³ arena fina, ' + M.cal + ' fda cal, ' + M.agua + ' gal agua por m³; subanálisis S-03 AMAU).');
+  }
+
+  M.panete = function (inp, S) {
+    var acc = new Acc(), P = S.panete;
+    var caras = num(inp.caras) === 2 ? 2 : 1;
+    var aM = Math.max(0, num(inp.largo) * num(inp.alto) - num(inp.aberturas)) * caras;
+    var aT = num(inp.techo), cant = num(inp.cantos), moch = num(inp.mochetas);
+    var vol = aM * P.muro + aT * P.techo + cant * P.canto + moch * P.mocheta;
+    if (aM > 0) acc.note('Pañete de muro: ' + fmt(aM, 2) + ' m² (' + caras + ' cara' + (caras > 1 ? 's' : '') + ') × ' + P.muro + ' m³/m² (P27 AP-014) = ' + fmt(aM * P.muro, 4) + ' m³.');
+    if (aT > 0) acc.note('Fino de techo: ' + fmt(aT, 2) + ' m² × ' + P.techo + ' m³/m² (P27) = ' + fmt(aT * P.techo, 4) + ' m³.');
+    if (cant > 0) acc.note('Cantos: ' + fmt(cant, 2) + ' ml × ' + P.canto + ' m³/ml (P27 AP-008) = ' + fmt(cant * P.canto, 4) + ' m³.');
+    if (moch > 0) acc.note('Mochetas: ' + fmt(moch, 2) + ' ml × ' + P.mocheta + ' m³/ml (P27 AP-007) = ' + fmt(moch * P.mocheta, 4) + ' m³.');
+    if (vol > 0) mortero14(acc, S, vol, 'Mortero 1:4 total');
+    acc.add('pan', 'Pañete de muros (área de trabajo)', 'm²', aM);
+    acc.add('fin', 'Fino de techo (área de trabajo)', 'm²', aT);
+    acc.add('can', 'Cantos', 'ml', cant);
+    acc.add('moc', 'Mochetas', 'ml', moch);
+    if (inp.andamio) acc.add('and', 'Andamios', 'm²', aM + aT + (cant > 0 ? cant * 1 : 0));
+    acc.assume('Consumos de mortero del P27; ya incluyen 30 % de desperdicio, no se suma otro.');
+    acc.assume('En AMAU 10.26 los cantos consumen 0.0025 m³/ml (P27 AP-008 usa 0.0325): editable en Ajustes.');
+    return acc.result();
+  };
+
+  M.sheetrock = function (inp, S) {
+    var acc = new Acc(), R = S.sheetrock, E = S.esquinero;
+    var area = Math.max(0, num(inp.largo) * num(inp.alto) - num(inp.aberturas));
+    var caras = num(inp.caras) === 1 ? 1 : 2, fc = caras === 2 ? 1 : 0.5, b = R.base;
+    var tipo = inp.plancha === 'dens' ? 'DensGlass 1/2" 4\'x8\'' : (inp.plancha === 'mr' ? 'Sheetrock resistente a humedad 1/2" 4\'x8\'' : 'Sheetrock 1/2" 4\'x8\'');
+    acc.add('pla', 'Planchas ' + tipo, 'u', area * R.plancha / b * fc, 'ceil');
+    acc.add('tpl', 'Tornillos para plancha', 'lb', area * R.tornPlancha / b * fc);
+    acc.add('par', 'Paral metálico 2 1/2" cal. 25 (10\')', 'u', area * R.paral / b, 'ceil');
+    acc.add('dur', 'Durmiente (canal) 2 1/2" cal. 25 (10\')', 'u', area * R.durmiente / b, 'ceil');
+    acc.add('tes', 'Tornillos de estructura', 'lb', area * R.tornEstr / b);
+    acc.add('ful', 'Fulminantes (caja de 100)', 'caja', area * R.fulminantes / b, 'ceil');
+    acc.add('cin', 'Cinta de fibra de vidrio (rollo)', 'rollo', area * R.cinta / b * fc, 'ceil');
+    acc.add('msl', 'Masilla lista para usar (cubo)', 'cubo', area * R.masilla / b * fc, 'ceil');
+    acc.add('esq', 'Esquinero metálico (10\')', 'u', area * R.esquinero / b, 'ceil');
+    var ml = num(inp.esquineros);
+    if (ml > 0) {
+      acc.add('esq', 'Esquinero metálico (10\')', 'u', ml * E.esquinero / E.base, 'ceil');
+      acc.add('tpl', 'Tornillos para plancha', 'lb', ml * E.torn / E.base);
+      acc.add('msl', 'Masilla lista para usar (cubo)', 'cubo', ml * E.masilla / E.base, 'ceil');
+      acc.note('Esquineros adicionales en cantos: ' + fmt(ml, 2) + ' ml con los consumos de AP-112 (16 esquineros, 0.88 lb de tornillos y 0.88 cubos de masilla por 43.67 ml).');
+    }
+    if (inp.andamio) acc.add('and', 'Andamio', 'm²', area * R.andamio / b + (ml > 0 ? ml * E.andamio / E.base : 0));
+    acc.add('mur', 'Muro liviano ' + caras + ' cara' + (caras > 1 ? 's' : '') + ' (área)', 'm²', area);
+    acc.note('Área neta = ' + fmt(area, 2) + ' m². Consumos por m² = cantidades del análisis P27 AP-110 (muro de sheetrock 2 caras) ÷ ' + b + ' m².');
+    if (caras === 1) acc.assume('Muro de 1 cara: estructura completa y la mitad de planchas, tornillos de plancha, cinta y masilla de AP-110 (derivado, por confirmar).');
+    if (inp.plancha === 'dens' || inp.plancha === 'mr') acc.assume('Se usan los mismos consumos de AP-110 para la plancha elegida (misma medida 4\'×8\').');
+    return acc.result();
+  };
+
+  M.plafon = function (inp, S) {
+    var acc = new Acc(), P = S.plafon;
+    var a = num(inp.largo), b = num(inp.ancho), L = Math.max(a, b), W = Math.min(a, b);
+    var tipo = inp.tipo === '2x4' ? '2x4' : '2x2', m = P.modulo, d = num(inp.desp) >= 0 && inp.desp !== '' && inp.desp !== undefined ? num(inp.desp) : P.desp;
+    if (!(L > 0 && W > 0)) return acc.result();
+    var n, ct4, ct2;
+    if (tipo === '2x2') { n = up(L / m) * up(W / m); ct4 = n / 2; ct2 = n / 2; }
+    else { n = Math.min(up(L / m) * up(W / (2 * m)), up(L / (2 * m)) * up(W / m)); ct4 = n; ct2 = 0; }
+    var lineas = up(W / P.sepMain), main = lineas * L / P.largoMain;
+    var colg = lineas * (up(L / P.sepMain) + 1), per = 2 * (L + W);
+    acc.add('plf', 'Plafones ' + tipo, 'u', n * (1 + d), 'ceil');
+    acc.add('mai', 'Main Tee 12\'', 'u', main * (1 + d), 'ceil');
+    acc.add('c4', 'Cross Tee 4\'', 'u', ct4 * (1 + d), 'ceil');
+    acc.add('c2', 'Cross Tee 2\'', 'u', ct2 * (1 + d), 'ceil');
+    acc.add('ang', 'Angular de pared 10\'', 'u', per / P.largoAng * (1 + d), 'ceil');
+    acc.add('alm', 'Alambre galvanizado para colgantes', 'm', colg * P.caida * (1 + d));
+    acc.add('clL', 'Clavos tipo L (colgantes)', 'u', colg * (1 + d), 'ceil');
+    acc.add('ful', 'Fulminantes', 'u', colg * (1 + d), 'ceil');
+    acc.add('clv', 'Clavos para angular (funda)', 'funda', (per / 0.6) / 100 * (1 + d), 'ceil');
+    acc.add('are', 'Plafón instalado (área)', 'm²', L * W);
+    acc.note('Plafones por cuadrícula completa con módulo real de ' + m + ' m' + (tipo === '2x4' ? ' × ' + fmt(2 * m, 4) + ' m (mejor orientación)' : '') + ': ' + n + ' u.');
+    acc.note('Main Tee: ' + lineas + ' líneas cada ' + P.sepMain + ' m × ' + fmt(L, 2) + ' m ÷ ' + P.largoMain + ' m. Colgantes cada 4\': ' + colg + '.');
+    acc.note('Alambre = colgantes × ' + P.caida + ' m (caída + amarre). Angular = perímetro ' + fmt(per, 2) + ' m ÷ ' + P.largoAng + ' m.');
+    acc.assume('Método del calculador de plafones corregido. Por confirmar: caída del alambre (' + P.caida + ' m) y desperdicio (' + fmt(d * 100, 0) + ' %).');
+    return acc.result();
+  };
+
+  M.techo = function (inp, S) {
+    var acc = new Acc(), I = S.imper;
+    var area = num(inp.largo) * num(inp.ancho) + num(inp.extra);
+    if (inp.fino) { mortero14(acc, S, area * S.panete.techo, 'Fino de techo: ' + fmt(area, 2) + ' m² × ' + S.panete.techo + ' m³/m² (P27)'); acc.add('fin', 'Fino de techo (área)', 'm²', area); }
+    if (inp.imper) {
+      acc.add('rol', 'Rollo impermeabilizante asfáltico 4 mm', 'rollo', area * I.rollo, 'ceil');
+      acc.add('pri', 'Primer asfáltico (prymer negro)', 'ud', area * I.primer, 'ceil');
+      acc.add('gas', 'Gas para soplete', 'ud', area * I.gas, 'ceil');
+      acc.add('imp', 'Impermeabilización (área)', 'm²', area);
+      acc.note('Impermeabilización: ' + fmt(area, 2) + ' m² × (' + I.rollo + ' rollos, ' + I.primer + ' primer, ' + I.gas + ' gas por m²; análisis P27).');
+    }
+    if (inp.andamio) acc.add('and', 'Andamios', 'm²', area);
+    acc.assume('Área extra = pretiles, muros de borde y zabaletas que se cubren. Los consumos ya traen el solape y desperdicio del análisis.');
+    return acc.result();
+  };
+
+  M.acera = function (inp, S) {
+    var acc = new Acc(), A = S.acera;
+    var area = num(inp.largo) * num(inp.ancho), e = num(inp.espesor) || 0.10;
+    if (inp.hormigon === 'obra') hormigon(acc, S, area * e, inp.dosif, 'Hormigón de acera (' + fmt(area, 2) + ' m² × ' + fmt(e, 2) + ' m)', A.hormFactor - 1, inp.metodo);
+    else { acc.add('hin', 'Hormigón 210 kg/cm² industrial', 'm³', area * e * A.hormFactor); acc.note('Hormigón industrial = ' + fmt(area, 2) + ' m² × ' + fmt(e, 2) + ' m × ' + A.hormFactor + ' (AMAU 9.02: 0.105 m³/m² para 0.10 m).'); }
+    if (inp.fibra) { acc.add('fib', 'Fibra de polipropileno', 'fda', area * A.fibra, 'ceil'); acc.note('Fibra = área × ' + A.fibra + ' fda/m² (AMAU 9.02).'); }
+    mortero14(acc, S, area * A.mortero, 'Mortero de terminación: ' + fmt(area, 2) + ' m² × ' + A.mortero + ' m³/m² (AMAU 9.02)');
+    acc.add('ter', 'Terminación barrida / pulida (área)', 'm²', area);
+    acc.assume('No incluye corte de juntas, encofrado de borde ni base de caliche (usar el módulo Excavación y relleno).');
+    return acc.result();
+  };
+
+  M.excavacion = function (inp, S) {
+    var acc = new Acc(), R = S.relleno;
+    var vol = num(inp.largo) * num(inp.ancho) * num(inp.prof), est = Math.min(num(inp.estructura), vol);
+    var vr = Math.max(0, vol - est), esp = num(inp.esponj), cap = num(inp.camion);
+    acc.add('exc', 'Excavación (volumen en banco)', 'm³', vol);
+    acc.note('Excavación = ' + fmt(num(inp.largo), 2) + ' × ' + fmt(num(inp.ancho), 2) + ' × ' + fmt(num(inp.prof), 2) + ' = ' + fmt(vol, 3) + ' m³; relleno = excavación − estructura (' + fmt(est, 3) + ') = ' + fmt(vr, 3) + ' m³.');
+    if (inp.caliche) {
+      acc.add('cal', 'Material de relleno (caliche)', 'm³', vr * R.caliche);
+      acc.add('cmp', 'Compactador manual', 'hr', vr * R.compactadorHr);
+      acc.note('Caliche = ' + fmt(vr, 3) + ' × ' + R.caliche + ' m³/m³; compactador = ' + R.compactadorHr + ' hr/m³ (P27 AP-125).');
+    } else acc.add('rel', 'Relleno con material del sitio (compactado)', 'm³', vr);
+    var bote = inp.caliche ? vol : est;
+    if (esp > 0) {
+      var suelto = bote * esp;
+      acc.add('bot', 'Material a botar (suelto)', 'm³', suelto);
+      if (cap > 0) acc.add('via', 'Viajes de camión (' + fmt(cap, 1) + ' m³)', 'viaje', suelto / cap, 'ceil');
+      acc.note('Material a botar = ' + fmt(bote, 3) + ' m³ × ' + esp + ' (esponjamiento indicado) = ' + fmt(suelto, 3) + ' m³.');
+    } else acc.assume('Para calcular el bote y los viajes, indica el factor de esponjamiento del suelo y la capacidad del camión.');
+    acc.assume('Si el relleno es con caliche se bota todo lo excavado; si es con material del sitio solo el volumen que ocupa la estructura.');
+    return acc.result();
+  };
+
+  var NOVEDADES = [
+    { v: '3.0', f: '2026-12-09', t: [
+      'Actualización automática: la app busca la versión nueva cada vez que se abre y se actualiza sola.',
+      'Nuevos cálculos: pañete, cantos y mochetas; muro de sheetrock / DensGlass; plafón 2x2 y 2x4; techo (fino e impermeabilización); acera de hormigón; excavación y relleno.',
+      'Muro de bloques: 13 bloques/m² como en el análisis P27 (AP-003); el cálculo por medidas sigue disponible en Ajustes.',
+      'Pintura: consumos del P27 (AP-015, AP-079, AP-023) con masilla; el criterio ConstruApp sigue disponible.',
+      'Cerámica: formatos rectangulares (20×60, 30×60, 60×120), m² por caja editable y zócalo.',
+      'Proyecto con nombre y cliente, descarga en CSV y respaldo de datos.'] },
+    { v: '2.0', f: '2026-11-26', t: ['Dosificaciones P27, zapata de muros y de columnas, pintura con andamio.'] },
+    { v: '1.0', f: '2026-11-26', t: ['Primera versión: muro, hormigón, columnas, vigas, losa, pintura y cerámica.'] }
+  ];
+
+  root.Calc = { M: M, VERSION: VERSION, NOVEDADES: NOVEDADES, DEFAULTS: DEFAULTS, settings: settings, REBAR: REBAR, QQ_KG: QQ_KG, GAL_L: GAL_L, num: num, fmt: fmt, merge: merge, clone: clone };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Calc;
 })(typeof window !== 'undefined' ? window : globalThis);

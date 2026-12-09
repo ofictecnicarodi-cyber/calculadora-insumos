@@ -53,3 +53,4 @@ details ul{padding-left:18px;color:#3b4a5e;font-size:13px;line-height:1.45}
 .toast.on{opacity:1}
 .foot{color:var(--gris);font-size:12px;text-align:center;padding:6px 14px 26px}
 @media print{header.top,.bar,.noprint,.toast{display:none!important}body,#app{background:#fff}.card{box-shadow:none;margin:0 0 10px;border:0}details{display:block}details>*{display:block}}
+.bar label.btn{flex:1;display:block}
