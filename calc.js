@@ -570,7 +570,7 @@
       var tu = TUERCAS[dp]; if (tu) { acc.add('tue' + dp, 'Tuercas hexagonales galvanizadas ' + dp + '"', 'u', nPer * Math.max(0, num(inp.tuercas)), 'ceil'); acc.add('ara' + dp, 'Arandelas planas galvanizadas ' + dp + '"', 'u', nPer * Math.max(0, num(inp.arandelas)), 'ceil'); }
     }
     // consumibles y equipos por libra de acero, según la base elegida
-    var b3 = inp.baseHer === 'p1003', B = b3 ? S.metal3 : MT, bn = b3 ? 'Pescozón 10.03 (columnas tubulares HG)' : 'Pescozón 10.01 (estructura de cubierta con correas tubulares)';
+    var b3 = inp.baseHer === 'p1003', B = b3 ? S.metal3 : MT, bn = b3 ? 'Pescozón 10.03 (columnas tubulares HG)' : 'Pescozón 10.01 (estructura de cubierta con correas tubulares; base por defecto aprobada 10/12/2026)';
     acc.add('ele', 'Electrodos E-6013', 'lb', lb * B.electrodo / B.baseLb);
     if (lbNegro > 0) acc.add('ant', 'Pintura anticorrosiva', 'gl', lbNegro * B.pintura / B.baseLb, 'ceil');
     if (inp.acabado) { var M3 = S.metal3; acc.add('esm', 'Pintura esmalte de acabado', 'gl', lb * M3.esmalte / M3.baseLb, 'ceil'); acc.add('thi', 'Diluyente / thinner', 'gl', lb * M3.thinner / M3.baseLb, 'ceil'); }
