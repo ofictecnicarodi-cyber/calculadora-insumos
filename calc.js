@@ -10,7 +10,61 @@
   // Factores de esponjamiento (volumen suelto / volumen en banco), tabla de coeficientes de abundamiento
   var ESPONJ = { arena: 1.11, tierra: 1.25, arcilla: 1.43, roca: 1.50 };
 
-  var VERSION = '3.4';
+
+  // Perfiles tubulares de acero en piezas de 20' (6.096 m). Medidas, espesor, código y precio con ITBIS: web de Ochoa (10/12/2026).
+  // Peso calculado con la sección del tubo (esquinas vivas) y acero de 7,850 kg/m³.
+  var PIEZA_M = 6.096;
+  var PERFILES = {};
+  [
+    ['g34x34-12', 'cuadrado', 'galvanizado', '3/4×3/4', 0.75, 0.75, 1.2, '04-67-0043', 306.63],
+    ['g1x1-12', 'cuadrado', 'galvanizado', '1×1', 1, 1, 1.2, '04-67-0044', 415.76],
+    ['g1x1-16', 'cuadrado', 'galvanizado', '1×1', 1, 1, 1.6, '04-67-1557', 528.94],
+    ['g114-15', 'cuadrado', 'galvanizado', '1¼×1¼', 1.25, 1.25, 1.5, '04-67-2749', 669.69],
+    ['g112-12', 'cuadrado', 'galvanizado', '1½×1½', 1.5, 1.5, 1.2, '04-67-0045', 634.00],
+    ['g112-16', 'cuadrado', 'galvanizado', '1½×1½', 1.5, 1.5, 1.6, '04-67-0046', 810.49],
+    ['g2x2-16', 'cuadrado', 'galvanizado', '2×2', 2, 2, 1.6, '04-67-0047', 1092.08],
+    ['g3x3-15', 'cuadrado', 'galvanizado', '3×3', 3, 3, 1.5, '04-67-2419', 1655.98],
+    ['g4x4-15', 'cuadrado', 'galvanizado', '4×4', 4, 4, 1.5, '04-67-2418', 2144.83],
+    ['g34x112-12', 'rectangular', 'galvanizado', '¾×1½', 0.75, 1.5, 1.2, '04-67-0036', 470.75],
+    ['g34x112-15', 'rectangular', 'galvanizado', '¾×1½', 0.75, 1.5, 1.5, '04-67-0037', 599.74],
+    ['g1x2-12', 'rectangular', 'galvanizado', '1×2', 1, 2, 1.2, '04-67-0038', 633.71],
+    ['g1x2-16', 'rectangular', 'galvanizado', '1×2', 1, 2, 1.6, '04-67-0039', 810.49],
+    ['g112x3-16', 'rectangular', 'galvanizado', '1½×3', 1.5, 3, 1.6, '04-67-0040', 1233.45],
+    ['g2x3-16', 'rectangular', 'galvanizado', '2×3', 2, 3, 1.6, '04-67-0042', 1374.24],
+    ['g2x4-16', 'rectangular', 'galvanizado', '2×4', 2, 4, 1.6, '04-67-0041', 1655.54],
+    ['n34x34-12', 'cuadrado', 'negro', '3/4×3/4', 0.75, 0.75, 1.2, '04-67-0061', 262.29],
+    ['n34x34-16', 'cuadrado', 'negro', '3/4×3/4', 0.75, 0.75, 1.6, '04-67-1177', 309.92],
+    ['n1x1-12', 'cuadrado', 'negro', '1×1', 1, 1, 1.2, '04-67-0066', 355.58],
+    ['n114-12', 'cuadrado', 'negro', '1¼×1¼', 1.25, 1.25, 1.2, '04-67-0070', 448.00],
+    ['n114-16', 'cuadrado', 'negro', '1¼×1¼', 1.25, 1.25, 1.6, '04-67-0071', 538.41],
+    ['n112-12', 'cuadrado', 'negro', '1½×1½', 1.5, 1.5, 1.2, '04-67-0059', 542.09],
+    ['n112-16', 'cuadrado', 'negro', '1½×1½', 1.5, 1.5, 1.6, '04-67-0058', 625.07],
+    ['n2x2-16', 'cuadrado', 'negro', '2×2', 2, 2, 1.6, '04-67-0065', 841.88],
+    ['n3x3-16', 'cuadrado', 'negro', '3×3', 3, 3, 1.6, '04-67-0062', 1280.38],
+    ['n34x112-12', 'rectangular', 'negro', '¾×1½', 0.75, 1.5, 1.2, '04-67-0049', 402.51],
+    ['n34x112-16', 'rectangular', 'negro', '¾×1½', 0.75, 1.5, 1.6, '04-67-0035', 463.27],
+    ['n1x2-12', 'rectangular', 'negro', '1×2', 1, 2, 1.2, '04-67-0060', 542.15],
+    ['n1x2-16', 'rectangular', 'negro', '1×2', 1, 2, 1.6, '04-67-0063', 625.07],
+    ['n112x3-16', 'rectangular', 'negro', '1½×3', 1.5, 3, 1.6, '04-67-0056', 950.71],
+    ['n2x3-16', 'rectangular', 'negro', '2×3', 2, 3, 1.6, '04-67-0064', 1065.30],
+    ['n2x4-16', 'rectangular', 'negro', '2×4', 2, 4, 1.6, '04-67-0057', 1298.24]
+  ].forEach(function (r) {
+    var b = r[4] * 0.0254, h = r[5] * 0.0254, t = r[6] / 1000, area = 2 * t * (b + h) - 4 * t * t;
+    PERFILES[r[0]] = { n: 'Perfil ' + r[1] + ' ' + r[2] + ' ' + r[3] + '" de ' + r[6] + ' mm (pieza de 20\')', galv: r[2] === 'galvanizado', kgm: area * 7850, cod: r[7], p: r[8] };
+  });
+  // Tola negra para placas base: precio por libra = precio de la plancha ÷ su peso (web de Ochoa, 10/12/2026).
+  var TOLAS = {
+    '1/8': { t: 0.125, cod: '04-71-0010', p: 4166.97, lb: 163.2, d: '1/8" × 4\' × 8\'' },
+    '3/16': { t: 0.1875, cod: '04-71-0015', p: 6054.57, lb: 244.8, d: '3/16" × 4\' × 8\'' },
+    '1/4': { t: 0.25, cod: '04-71-0034', p: 16600.26, lb: 612, d: '1/4" × 6\' × 10\'' },
+    '3/8': { t: 0.375, cod: '04-71-0029', p: 12821.44, lb: 489.6, d: '3/8" × 4\' × 8\'' },
+    '1/2': { t: 0.5, cod: '04-71-0036', p: 23490.81, lb: 652.8, d: '1/2" × 4\' × 8\'' }
+  };
+  Object.keys(TOLAS).forEach(function (k) { TOLAS[k].n = 'Plancha de acero (tola negra) ' + k + '" para placas base'; });
+  // Tuercas y arandelas planas galvanizadas por diámetro de perno (web de Ochoa, 10/12/2026).
+  var TUERCAS = { '1/2': [13.39, '02-48-0215', 18.21, '02-48-0961'], '5/8': [26.94, '02-48-0216', 37.85, '02-48-0278'], '3/4': [44.57, '02-48-0217', 53.61, '02-48-0279'], '1': [121.89, '02-48-0219', 95.65, '02-48-0281'] };
+
+  var VERSION = '3.5';
   var DEFAULTS = {
     empresa: 'Constructora Rodi', telefono: '', responsable: '', logo: '',
     // desperdicios (fracción)
@@ -56,6 +110,13 @@
     alambreLbQQ: 2.0,           // alambre de amarre #18, lb por qq de acero (P27: 0.1516 lb por 0.0765 qq)
     pintura: { criterio: 'p27', rend: 28, selladorRend: 35, manosDef: 2,  // rend: m² por galón y por mano (calibrado con ConstruApp)
       p27: { mano1: 0.04609, manos2: 0.084, masilla: 0.03137, primer: 0.084 } }, // gal/m²: AP-079, AP-015, masilla AP-015, primer AP-023
+    // Pescozón 10.01 (estructura de techo): 32,049.3 lb de perfiles con 763.123 lb de electrodos, 28 gl de anticorrosivo,
+    // 600 tornillos autoperforantes, 363.98 h de motosoldadora y 34.52 h de camión grúa.
+    metal: { baseLb: 32049.3, electrodo: 763.123, pintura: 28, tornillos: 600, soldadoraHr: 363.9831912, gruaHr: 34.52304141 },
+    // Pescozón 10.02 (cubierta de aluzinc), consumos por m² de techo; soporte de canal = 0.144847 ud por 0.0965644 ml de canal (1.5 ud/ml).
+    // AMAU 27.02 bajante pluvial de 4": por bajante 0.5 tubo de 20', 2 codos, 3 abrazaderas, 0.05 de cemento PVC y 0.13 gl de pintura epóxica.
+    aluzinc: { lamina: 1.08152, tornillos: 7, sellador: 0.0289693, remache: 0.00482822, soporteCanal: 1.5, andamio: 0.6564403989,
+      bajante: { tubo: 0.5, codo: 2, abrazadera: 3, cemento: 0.05, pintura: 0.13 } },
     ceramica: { m2Caja: 1.12, pegatodo: 0.25, derretido: 0.09, separadores: 0.35, estopa: 0.03 } // por m² (coeficientes P27)
   };
 
@@ -449,6 +510,95 @@
     return acc.result();
   };
 
+
+  // varillas/perfiles de 20' necesarios para n piezas de largo L (aprovecha recortes si caben varias por pieza; si L > 20' se empalma)
+  function piezas(n, L) { if (!(n > 0) || !(L > 0)) return 0; if (L <= PIEZA_M) return up(n / Math.floor(PIEZA_M / L)); return up(n * L / PIEZA_M); }
+  function addPerfil(acc, key, n, L, uso) {
+    var P = PERFILES[key]; if (!P || !(n > 0) || !(L > 0)) return 0;
+    var pz = piezas(n, L), kg = n * L * P.kgm;
+    acc.add('pf' + key, P.n, 'u', pz, 'ceil');
+    acc.note(uso + ': ' + fmt(n, 0) + ' × ' + fmt(L, 2) + ' m = ' + fmt(n * L, 2) + ' ml → ' + pz + ' pieza(s) de 20\'; ' + fmt(kg * 2.20462, 1) + ' lb (' + fmt(P.kgm, 2) + ' kg/m).');
+    return { lb: kg * 2.20462, galv: P.galv };
+  }
+
+  M.metalica = function (inp, S) {
+    var acc = new Acc(), MT = S.metal;
+    var largo = num(inp.largo), ancho = num(inp.ancho), p = num(inp.pendiente) / 100, h = num(inp.altura), vol = num(inp.voladizo);
+    var dos = String(inp.aguas) === '2', k = Math.sqrt(1 + p * p);
+    var sep = num(inp.sepP), nP = sep > 0 ? up(largo / sep - 1e-9) + 1 : 0;
+    var half = dos ? ancho / 2 + vol : ancho + 2 * vol, fald = half * k, nf = dos ? 2 : 1;
+    acc.med('apr', 'Área cubierta en planta', 'm²', largo * (ancho + 2 * vol), fmt(largo, 2) + ' × ' + fmt(ancho + 2 * vol, 2));
+    var lb = 0, lbNegro = 0, sum = function (r) { if (r) { lb += r.lb; if (!r.galv) lbNegro += r.lb; } };
+    // columnas
+    var cpp = Math.max(0, Math.round(num(inp.colPorPortico) || 2));
+    if (!dos && cpp === 2) { sum(addPerfil(acc, inp.perfCol, nP, h, 'Columnas lado bajo')); sum(addPerfil(acc, inp.perfCol, nP, h + ancho * p, 'Columnas lado alto')); }
+    else sum(addPerfil(acc, inp.perfCol, nP * cpp, h, 'Columnas'));
+    // vigas (siguen la pendiente; incluyen el voladizo)
+    var vpp = Math.max(1, Math.round(num(inp.vigPiezas) || 1));
+    sum(addPerfil(acc, inp.perfViga, nP * vpp * nf, fald, 'Vigas (' + vpp + ' perfil(es) por viga, ' + nf + ' faldón(es))'));
+    // correas a lo largo de la nave
+    var sc = num(inp.sepCor), lineas = sc > 0 ? (up(fald / sc - 1e-9) + 1) * nf : 0;
+    if (lineas > 0 && largo > 0) { var P = PERFILES[inp.perfCor]; if (P) { var mlc = lineas * largo, pzc = up(mlc / PIEZA_M), kgc = mlc * P.kgm; acc.add('pf' + inp.perfCor, P.n, 'u', pzc, 'ceil'); acc.note('Correas: ' + lineas + ' líneas × ' + fmt(largo, 2) + ' m = ' + fmt(mlc, 2) + ' ml (empalmadas) → ' + pzc + ' pieza(s) de 20\'; ' + fmt(kgc * 2.20462, 1) + ' lb.'); sum({ lb: kgc * 2.20462, galv: P.galv }); } }
+    // placas base y pernos
+    var nCol = (!dos && cpp === 2) ? nP * 2 : nP * cpp, T = TOLAS[inp.espPlaca];
+    if (T && nCol > 0 && num(inp.placaA) > 0 && num(inp.placaB) > 0) {
+      var lbPl = nCol * num(inp.placaA) / 100 * num(inp.placaB) / 100 * T.t * 0.0254 * 7850 * 2.20462;
+      acc.add('tola' + inp.espPlaca, T.n, 'lb', lbPl); lb += lbPl; lbNegro += lbPl;
+      acc.note('Placas base: ' + nCol + ' × ' + num(inp.placaA) + ' × ' + num(inp.placaB) + ' cm × ' + inp.espPlaca + '" = ' + fmt(lbPl, 1) + ' lb.');
+    }
+    var np = Math.round(num(inp.pernos)), dp = String(inp.diamPerno), lp = num(inp.largoPerno);
+    if (nCol > 0 && np > 0 && DB[dp] && lp > 0) {
+      var nPer = nCol * np, lbPe = nPer * lp * Math.PI * DB[dp] * DB[dp] / 4 * 7850 * 2.20462;
+      acc.add('perno' + dp, 'Pernos de anclaje ø ' + dp + '"', 'lb', lbPe); lb += lbPe; lbNegro += lbPe;
+      acc.note('Pernos: ' + nPer + ' × ' + fmt(lp, 2) + ' m de ø ' + dp + '" = ' + fmt(lbPe, 1) + ' lb.');
+      var tu = TUERCAS[dp]; if (tu) { acc.add('tue' + dp, 'Tuercas hexagonales galvanizadas ' + dp + '"', 'u', nPer * Math.max(0, num(inp.tuercas)), 'ceil'); acc.add('ara' + dp, 'Arandelas planas galvanizadas ' + dp + '"', 'u', nPer * Math.max(0, num(inp.arandelas)), 'ceil'); }
+    }
+    // consumibles y equipos (proporción del análisis Pescozón 10.01 por libra de acero)
+    acc.add('ele', 'Electrodos E-6013', 'lb', lb * MT.electrodo / MT.baseLb);
+    if (lbNegro > 0) acc.add('ant', 'Pintura anticorrosiva', 'gl', lbNegro * MT.pintura / MT.baseLb, 'ceil');
+    acc.add('tap', 'Tornillos autoperforantes con arandela', 'u', lb * MT.tornillos / MT.baseLb, 'ceil');
+    acc.add('msd', 'Motosoldadora', 'hr', lb * MT.soldadoraHr / MT.baseLb);
+    if (inp.grua) acc.add('gru', 'Camión grúa / canasto', 'hr', lb * MT.gruaHr / MT.baseLb);
+    acc.note('Consumibles por libra de acero (Pescozón 10.01, ' + fmt(MT.baseLb, 1) + ' lb): electrodos ' + fmt(MT.electrodo / MT.baseLb, 4) + ' lb/lb, anticorrosivo ' + fmt(MT.pintura / MT.baseLb, 6) + ' gl/lb (solo acero negro), tornillos ' + fmt(MT.tornillos / MT.baseLb, 4) + ' u/lb, motosoldadora ' + fmt(MT.soldadoraHr / MT.baseLb, 5) + ' h/lb' + (inp.grua ? ', grúa ' + fmt(MT.gruaHr / MT.baseLb, 5) + ' h/lb' : '') + '.');
+    acc.med('por', 'Pórticos', 'ud', nP, sep > 0 ? fmt(largo, 2) + ' ÷ ' + fmt(sep, 2) + ' + 1' : '');
+    acc.med('lbE', 'Acero de la estructura (peso)', 'lb', lb);
+    acc.assume('La app no diseña la estructura: cubica los perfiles que indiques. Verifica secciones y separaciones con el cálculo estructural.');
+    acc.assume('Columnas de igual altura en dos aguas; en un agua, las del lado alto suben ancho × pendiente.');
+    return acc.result();
+  };
+
+  M.aluzinc = function (inp, S) {
+    var acc = new Acc(), A = S.aluzinc, cierre = inp.tipo === 'cierre';
+    var largo = num(inp.largo), area, cab = 0, can = 0;
+    if (cierre) { area = Math.max(0, largo * num(inp.alto) - num(inp.aberturas)); acc.med('alz', 'Cierre lateral de aluzinc', 'm²', area, fmt(largo, 2) + ' × ' + fmt(num(inp.alto), 2) + (num(inp.aberturas) > 0 ? ' − ' + fmt(num(inp.aberturas), 2) : '')); }
+    else {
+      var p = num(inp.pendiente) / 100, dos = String(inp.aguas) === '2', w = num(inp.ancho);
+      area = largo * w * Math.sqrt(1 + p * p);
+      acc.med('alz', 'Cubierta de aluzinc (área inclinada)', 'm²', area, fmt(largo, 2) + ' × ' + fmt(w, 2) + ' × √(1 + ' + fmt(p, 3) + '²)');
+      if (dos) cab = largo;
+      if (inp.canal) can = largo * (dos ? 2 : 1);
+    }
+    acc.add('alz', 'Aluzinc calibre 26 acanalado', 'm²', area * A.lamina);
+    acc.add('tal', 'Tornillos autoperforantes con arandela', 'u', area * A.tornillos, 'ceil');
+    acc.add('sel', 'Sellador de poliuretano para techo (tubo 300 ml)', 'u', area * A.sellador, 'ceil');
+    acc.add('rem', 'Remaches pop 3/16" (caja de 100)', 'caja', area * A.remache, 'ceil');
+    acc.note('Por m² (Pescozón 10.02): ' + A.lamina + ' m² de lámina (traslapes), ' + A.tornillos + ' tornillos, ' + A.sellador + ' tubos de sellador, ' + A.remache + ' cajas de remaches.');
+    if (cab > 0) { acc.add('cab', 'Caballete / cumbrera de aluzinc', 'ml', cab); acc.med('cab', 'Caballete', 'ml', cab, 'largo de la cumbrera'); }
+    if (can > 0) { acc.add('can', 'Canal de desagüe en aluzinc cal. 26', 'ml', can); acc.add('sop', 'Soporte / gancho para canal de desagüe', 'u', can * A.soporteCanal, 'ceil'); acc.med('can', 'Canal de desagüe', 'ml', can, fmt(largo, 2) + ' × ' + (can / largo) + ' alero(s)'); }
+    var fl = num(inp.flashing); if (fl > 0) { acc.add('fla', 'Cubrefalta / flashing en aluzinc cal. 26', 'ml', fl); acc.med('fla', 'Cubrefalta / flashing', 'ml', fl); }
+    var nb = Math.round(num(inp.bajantes)), B = A.bajante;
+    if (nb > 0) {
+      var hb = num(inp.altBajante), tub = hb > 0 ? nb * hb / PIEZA_M : nb * B.tubo;
+      acc.add('btu', 'Tubo PVC 4" × 20\' SDR-41', 'u', tub, 'ceil'); acc.add('bco', 'Codo PVC 4" de drenaje', 'u', nb * B.codo, 'ceil'); acc.add('bab', 'Abrazaderas tipo U de 3"', 'u', nb * B.abrazadera, 'ceil');
+      acc.add('bce', 'Cemento PVC (1/4 gal)', 'u', nb * B.cemento, 'ceil'); acc.add('bpi', 'Pintura epóxica', 'gl', nb * B.pintura, 'ceil');
+      acc.med('baj', 'Bajantes pluviales de 4"', 'ud', nb);
+      acc.note('Bajantes (AMAU 27.02): ' + nb + ' × (' + B.codo + ' codos, ' + B.abrazadera + ' abrazaderas, ' + B.cemento + ' cemento, ' + B.pintura + ' gl de pintura); tubo = ' + (hb > 0 ? nb + ' × ' + fmt(hb, 2) + ' m ÷ 6.096' : nb + ' × ' + B.tubo + ' tubo') + '.');
+    }
+    if (inp.andamio) acc.add('ant', 'Andamio tubular', 'm²-sem', area * A.andamio);
+    acc.assume('Calibre 26 como tus análisis; si usas otro, cambia el precio de la lámina.' + (cierre ? '' : ' Área inclinada con la pendiente indicada; ancho = proyección horizontal total con aleros.'));
+    return acc.result();
+  };
+
   M.acera = function (inp, S) {
     var acc = new Acc(), A = S.acera;
     var area = num(inp.largo) * num(inp.ancho), e = num(inp.espesor) || 0.10;
@@ -523,6 +673,11 @@
     return acc.result();
   };
   var NOVEDADES = [
+    { v: '3.5', f: '2026-12-10', t: [
+      'Nuevo módulo «Estructura liviana galvanizada» (marquesina, cobertizo o nave pequeña, a una o dos aguas): indicas los perfiles de columnas, vigas y correas, y la app calcula las piezas de 20\' (aprovechando recortes), las libras de acero, placas base, pernos, tuercas, arandelas, electrodos, anticorrosivo (solo acero negro), tornillos y horas de motosoldadora. Los consumos por libra y la mano de obra (RD$12.38/lb) salen de tu análisis Pescozón 10.01.',
+      'Nuevo módulo «Techo y cierre de aluzinc»: lámina calibre 26 con traslapes, tornillos, sellador, remaches, caballete, canal con soportes, flashing y bajantes de 4". Consumos y precios de tus análisis Pescozón 10.02 y AMAU 27.02; mano de obra RD$373.67/m² y RD$1,777.24 por bajante.',
+      'Catálogo de 32 perfiles tubulares galvanizados y negros, de 3/4" a 4×4", con el código y el precio de la web de Ochoa (10/12/2026). El peso se calcula con la sección del tubo.'
+    ] },
     { v: '3.4', f: '2026-12-10', t: [
       'Mano de obra completa: ya no queda ninguna actividad pendiente. Bloques de 4", 6" y 8" por unidad colocada y moldes de zapatas y vigas grandes (por cada 0.10 m) con rendimientos de ConstruCosto noviembre 2026, iguales a las Resoluciones CNS de albañiles y carpinteros.',
       'Relleno compactado (RD$299.12/m³) e impermeabilización con lona (RD$242.00/m²) a destajo, con los precios de tu análisis AMAU (partidas 7.03 y 12.23). Puedes cambiarlos en «Rendimientos y jornales».',
@@ -558,6 +713,6 @@
     { v: '1.0', f: '2026-11-26', t: ['Primera versión: muro, hormigón, columnas, vigas, losa, pintura y cerámica.'] }
   ];
 
-  root.Calc = { M: M, ESPONJ: ESPONJ, DB: DB, VERSION: VERSION, NOVEDADES: NOVEDADES, DEFAULTS: DEFAULTS, settings: settings, REBAR: REBAR, QQ_KG: QQ_KG, GAL_L: GAL_L, num: num, fmt: fmt, merge: merge, clone: clone };
+  root.Calc = { PERFILES: PERFILES, TOLAS: TOLAS, TUERCAS: TUERCAS, PIEZA_M: PIEZA_M, M: M, ESPONJ: ESPONJ, DB: DB, VERSION: VERSION, NOVEDADES: NOVEDADES, DEFAULTS: DEFAULTS, settings: settings, REBAR: REBAR, QQ_KG: QQ_KG, GAL_L: GAL_L, num: num, fmt: fmt, merge: merge, clone: clone };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Calc;
 })(typeof window !== 'undefined' ? window : globalThis);

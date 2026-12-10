@@ -25,11 +25,33 @@
   COSTOS.PEND = {};
   // Mano de obra a destajo (precio por unidad, igual en ambos períodos), tomada de tus análisis.
   COSTOS.DEST = {
+    HER: { d: 'Fabricación e instalación de estructura metálica (herrería y soldadura)', u: 'lb', pu: 12.38, f: 'Análisis Pescozón, partida 10.01: mano de obra de herrería y soldadura RD$396,811.04 ÷ 32,049.3 lb' },
+    ALZ: { d: 'Instalación de cubierta de aluzinc (incluye caballete, canal y flashing)', u: 'm²', pu: 373.67, f: 'Análisis Pescozón, partida 10.02: mano de obra por m²' },
+    BAJ: { d: 'Instalación de bajante pluvial de 4"', u: 'ud', pu: 1777.24, f: 'Análisis AMAU, partida 27.02: mano de obra por bajante' },
     REL: { d: 'Regado, nivelado y compactado de relleno', u: 'm³', pu: 299.12, f: 'Análisis AMAU, partida 7.03: operador de compactador 0.07 día × 1,638.92 + traslado 0.06 día × 1,418.42 + regado 0.07 día × 1,418.42' },
     IMP: { d: 'Impermeabilización con lona asfáltica (barrido, primer e instalación)', u: 'm²', pu: 242, f: 'Análisis AMAU, partida 12.23: barrido 22 + aplicación de primer 35 + instalación de lona 185 por m²' }
   };
   // Precios por defecto (precio de venta con ITBIS). Se buscan por nombre y unidad del insumo.
   COSTOS.PRECIOS = [
+{"re": "^pernos de anclaje o ", "u": "lb", "p": 53.45, "f": "Análisis AMAU 11.1 (estructura metálica): pernos de anclaje ø 1\" B7, suministro por libra", "fe": "AMAU", "n": "Mismo precio por libra para todos los diámetros"},
+{"re": "^electrodos e-6013$", "u": "lb", "p": 100, "f": "Análisis Pescozón 10.01 (estructura de techo), hoja Insumos: electrodos 6013", "fe": "Pescozón", "n": "Ochoa web: electrodo 1/8\" universal RD$87.53/lb (02-42-0178)"},
+{"re": "^pintura anticorrosiva$", "u": "gl", "p": 950, "f": "Análisis Pescozón 10.01 (estructura de techo), hoja Insumos: pintura anticorrosiva", "fe": "Pescozón", "n": ""},
+{"re": "^tornillos autoperforantes con arandela$", "u": "u", "p": 4, "f": "Análisis Pescozón 10.01 y 10.02, hoja Insumos: tornillos autoperforantes con arandela", "fe": "Pescozón", "n": "Ochoa web: tornillo para aluzinc autobarrena 12×1 RD$1.26 (02-47-0952)"},
+{"re": "^motosoldadora$", "u": "hr", "p": 1880, "f": "Análisis Pescozón 10.01 (estructura de techo), hoja Insumos: motosoldadora por hora", "fe": "Pescozón", "n": ""},
+{"re": "^camion grua / canasto$", "u": "hr", "p": 5000, "f": "Análisis Pescozón 10.01 (estructura de techo), hoja Insumos: camión grúa / canasto por hora", "fe": "Pescozón", "n": ""},
+{"re": "^aluzinc calibre 26 acanalado$", "u": "m²", "p": 528.28, "f": "Análisis Pescozón 10.02 (cubierta de aluzinc), hoja Insumos: aluzinc cal. 26 corrugado", "fe": "Pescozón", "n": "Ochoa y Ferremix no venden la lámina en su web"},
+{"re": "^caballete / cumbrera de aluzinc$", "u": "ml", "p": 191.93, "f": "Análisis Pescozón 10.02 (cubierta de aluzinc), hoja Insumos: caballete / cumbrera", "fe": "Pescozón", "n": "Ochoa web: caballete para aluzinc 21\" × 10' RD$648.30 (04-52-0043) = RD$212.70/ml"},
+{"re": "^canal de desague en aluzinc cal\\. 26$", "u": "ml", "p": 522.64, "f": "Análisis Pescozón 10.02 (cubierta de aluzinc), hoja Insumos: canal de desagüe en aluzinc cal. 26", "fe": "Pescozón", "n": "Ochoa web: caño para aluzinc 6\" × 10' RD$648.40 (04-52-0469)"},
+{"re": "^cubrefalta / flashing en aluzinc cal\\. 26$", "u": "ml", "p": 191.93, "f": "Análisis Pescozón 10.02 (cubierta de aluzinc), hoja Insumos: cubrefalta / flashing", "fe": "Pescozón", "n": ""},
+{"re": "^soporte / gancho para canal de desague$", "u": "u", "p": 60, "f": "Análisis Pescozón 10.02 (cubierta de aluzinc), hoja Insumos: soporte / gancho para canal", "fe": "Pescozón", "n": ""},
+{"re": "^sellador de poliuretano para techo", "u": "u", "p": 348.3, "f": "Análisis Pescozón 10.02 (cubierta de aluzinc), hoja Insumos: sellador de poliuretano para techo, tubo 300 ml", "fe": "Pescozón", "n": ""},
+{"re": "^remaches pop 3/16\\\" \\(caja de 100\\)$", "u": "caja", "p": 236, "f": "Análisis Pescozón 10.02 (cubierta de aluzinc), hoja Insumos: remache pop 3/16\", caja de 100", "fe": "Pescozón", "n": ""},
+{"re": "^andamio tubular$", "u": "m²-sem", "p": 44.84, "f": "Análisis Pescozón 10.02 (cubierta de aluzinc), hoja Insumos: andamio tubular por m² y semana", "fe": "Pescozón", "n": ""},
+{"re": "^tubo pvc 4\\\" x 20' sdr-41$", "u": "u", "p": 970, "f": "Análisis AMAU 27.02 (bajante pluvial de 4\"): tubo 4\" × 20' PVC SDR-41", "fe": "AMAU", "n": ""},
+{"re": "^codo pvc 4\\\" de drenaje$", "u": "u", "p": 105, "f": "Análisis AMAU 27.02 (bajante pluvial de 4\"): codo 4\" PVC de drenaje", "fe": "AMAU", "n": ""},
+{"re": "^abrazaderas tipo u de 3\\\"$", "u": "u", "p": 79.99, "f": "Análisis AMAU 27.02 (bajante pluvial de 4\"): abrazaderas tipo U de 3\"", "fe": "AMAU", "n": ""},
+{"re": "^cemento pvc \\(1/4 gal\\)$", "u": "u", "p": 1205, "f": "Análisis AMAU 27.02 (bajante pluvial de 4\"): cemento PVC", "fe": "AMAU", "n": ""},
+{"re": "^pintura epoxica$", "u": "gl", "p": 3200.16, "f": "Análisis AMAU 27.02 (bajante pluvial de 4\"): pintura epóxica", "fe": "AMAU", "n": ""},
 {"re": "^rollo impermeabilizante asfaltico 4 mm$", "u": "rollo", "p": 2900, "f": "Análisis AMAU, hoja Insumos: rollo de impermeabilizante granulado de 4 mm (Páez Pérez)", "fe": "AMAU", "n": ""},
 {"re": "^primer asfaltico", "u": "ud", "p": 2950, "f": "Análisis AMAU, hoja Insumos: Prymer negro para impermeabilizante (Páez Pérez)", "fe": "AMAU", "n": "En el análisis 12.23 de AMAU se usa por cubeta"},
 {"re": "^gas para soplete$", "u": "ud", "p": 137.2, "f": "Análisis AMAU, hoja Insumos: gas licuado, por galón", "fe": "AMAU", "n": "Unidad = galón"},
@@ -339,6 +361,11 @@
     if (ov && ov[k] && ov[k].p !== '' && ov[k].p != null && !isNaN(+ov[k].p)) return { p: +ov[k].p, f: ov[k].f || 'Precio del usuario', fe: ov[k].fe || '', n: ov[k].n || '', usr: true };
     var nn = norm(nombre);
     var mc = nn.match(/^cajas de ceramica (\d+) x (\d+) cm \(([\d.]+) m2\/caja\)$/), mz = nn.match(/^piezas para zocalo \(cortadas de (\d+) x (\d+) cm\)$/);
+    var CC = root.Calc || (typeof require !== 'undefined' ? require('./calc.js') : null);
+    if (CC && CC.PERFILES) {
+      if (!COSTOS._pf) { COSTOS._pf = {}; Object.keys(CC.PERFILES).forEach(function (k) { var P = CC.PERFILES[k]; COSTOS._pf[norm(P.n) + '|u'] = { p: P.p, f: 'Ochoa (web): ' + P.n.replace(/ \(pieza de 20'\)$/, '') + ', cód. ' + P.cod, fe: '10/12/2026', n: 'Pieza de 20\' (6.096 m)', def: true }; }); Object.keys(CC.TOLAS).forEach(function (k) { var T = CC.TOLAS[k]; COSTOS._pf[norm(T.n) + '|lb'] = { p: Math.round(T.p / T.lb * 100) / 100, f: 'Ochoa (web): tola negra ' + T.d + ' RD$' + T.p.toFixed(2) + ' ÷ ' + T.lb + ' lb, cód. ' + T.cod, fe: '10/12/2026', n: 'Precio por libra', def: true }; }); Object.keys(CC.TUERCAS).forEach(function (k) { var t = CC.TUERCAS[k]; COSTOS._pf[norm('Tuercas hexagonales galvanizadas ' + k + '"') + '|u'] = { p: t[0], f: 'Ochoa (web): tuerca hexagonal galvanizada ' + k + '", cód. ' + t[1], fe: '10/12/2026', n: '', def: true }; COSTOS._pf[norm('Arandelas planas galvanizadas ' + k + '"') + '|u'] = { p: t[2], f: 'Ochoa (web): arandela plana galvanizada ' + k + '", cód. ' + t[3], fe: '10/12/2026', n: '', def: true }; }); }
+      var hit = COSTOS._pf[nn + '|' + und]; if (hit) return hit;
+    }
     if (mc && und === 'caja') { var c1 = cerM2(+mc[1], +mc[2]); return { p: Math.round(c1.p * +mc[3] * 100) / 100, f: c1.f + ' × ' + mc[3] + ' m²/caja', fe: 'Bases', n: 'Precio por m² RD$' + c1.p.toFixed(2) + '; edítalo con la cerámica que elijas', def: true }; }
     if (mz && und === 'u') { var c2 = cerM2(+mz[1], +mz[2]), ar = (+mz[1]) * (+mz[2]) / 10000; return { p: Math.round(c2.p * ar * 100) / 100, f: c2.f + ' × ' + ar + ' m² por pieza', fe: 'Bases', n: 'Precio por m² RD$' + c2.p.toFixed(2), def: true }; }
     for (var i = 0; i < COSTOS.PRECIOS.length; i++) { var r = COSTOS.PRECIOS[i]; if (r.u === und && new RegExp(r.re).test(nn)) return { p: r.p, f: r.f, fe: r.fe, n: r.n, x: !!r.x, def: true }; }
@@ -404,6 +431,8 @@
     else if (id === 'techo') { add('H100101', mdv(res, /^fino de techo/), 'Sin incluir subida de materiales'); add('IMP', mdv(res, /^impermeabilizacion/)); }
     else if (id === 'acera') add('H190110', mdv(res, /^hormigon .*volumen neto/) || n(inp.largo) * n(inp.ancho) * (n(inp.espesor) || 0.10), 'Incluye colocación del hormigón (acera de 10 cm)');
     else if (id === 'excavacion') { var su = inp.suelo || 'tierra'; add(su === 'roca' ? 'H030103' : 'H030101', mdv(res, /^excavacion/), su === 'roca' ? '' : 'Excavación a mano en tierra'); add('REL', mdv(res, /^relleno/)); }
+    else if (id === 'metalica') add('HER', mdv(res, /^acero de la estructura/), 'Incluye columnas, vigas, correas, placas y pernos');
+    else if (id === 'aluzinc') { add('ALZ', mdv(res, /^(cubierta|cierre lateral) de aluzinc/)); add('BAJ', mdv(res, /^bajantes/)); }
     else if (id === 'ceramica') { var pz = String(inp.pieza || '40'), ac = mdv(res, /^(piso|ceramica|area)/); if (!ac) ac = n(inp.largo) * n(inp.ancho); var big = pz === '60x120', porc = /^(45|50|60|20x60|30x60)$/.test(pz); if (big) add('H090115', ac, 'Partida de porcelanato hasta 60 × 60, aplicada a 60 × 120 (aprobado 10/12/2026)'); else add(porc ? 'H090115' : 'H090104', ac); add(porc || big ? 'H090206' : 'H090202', mdv(res, /^zocalo/)); }
     return L;
   };

@@ -13,6 +13,8 @@ function fmt(n){return Number(n).toLocaleString('es-DO',{minimumFractionDigits:2
 
 var DIAM=[['3/8','Ø 3/8"'],['1/2','Ø 1/2"'],['5/8','Ø 5/8"'],['3/4','Ø 3/4"'],['1','Ø 1"']];
 var DOS='DOS', MET='MET';
+var PERF=Object.keys(Calc.PERFILES).map(function(k){return [k,Calc.PERFILES[k].n.replace(/^Perfil /,'').replace(/ \(pieza de 20'\)$/,'')];});
+var TOL=Object.keys(Calc.TOLAS).map(function(k){return [k,k+'"'];});
 function opts(l){var s=S();if(l==='DOS')return Object.keys(s.dosif).map(function(k){return [k,s.dosif[k].nombre];});if(l==='MET')return Object.keys(s.metodos).map(function(k){return [k,s.metodos[k]];});return l;}
 function ico(p){return '<svg viewBox="0 0 64 64" fill="none" stroke="#0b4da8" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">'+p+'</svg>';}
 var MODS=[
@@ -42,6 +44,15 @@ var MODS=[
   f:[['largo','Largo del ambiente','m'],['ancho','Ancho del ambiente','m'],['tipo','Plafón','sel',[['2x2','2 × 2 pies'],['2x4','2 × 4 pies']],'2x2'],['desp','Desperdicio (fracción: 0.05 = 5 %)','','0.05']]},
  {id:'techo',t:'Techo: fino e impermeabilización',i:ico('<path d="M4 34l28-18 28 18" fill="#f26b6b"/><path d="M10 34v18h44V34"/><path d="M4 34h56"/>'),
   f:[['largo','Largo del techo','m'],['ancho','Ancho del techo','m'],['extra','Área extra (pretiles, zabaletas)','m²','0'],['fino','Fino de techo con mortero','chk',true],['imper','Impermeabilización asfáltica 4 mm','chk',true],['andamio','Andamio','chk']]},
+ {id:'metalica',t:'Estructura liviana galvanizada',i:ico('<path d="M6 30l26-16 26 16" fill="#f26b6b"/><path d="M12 27v27M52 27v27M22 21v33M42 21v33M6 30h52"/>'),
+  f:[['largo','Largo (dirección de las correas)','m'],['ancho','Ancho (luz de las vigas)','m'],['aguas','Tipo de techo','sel',[['1','Un agua'],['2','Dos aguas']],'1'],['pendiente','Pendiente','%','10'],['altura','Altura de columnas (lado bajo)','m','3.00'],['voladizo','Alero o voladizo por lado','m','0'],
+     ['sec','Pórticos'],['sepP','Separación entre pórticos','m','4.00'],['colPorPortico','Columnas por pórtico','u','2'],['perfCol','Perfil de columnas','sel',PERF,'g3x3-15'],['perfViga','Perfil de vigas','sel',PERF,'g2x4-16'],['vigPiezas','Perfiles por viga (2 = viga doble)','u','1'],
+     ['sec','Correas'],['perfCor','Perfil de correas','sel',PERF,'g2x3-16'],['sepCor','Separación entre correas','m','1.00'],
+     ['sec','Placas y anclajes'],['placaA','Placa base: lado A','cm','20'],['placaB','Placa base: lado B','cm','20'],['espPlaca','Espesor de placa','sel',TOL,'1/4'],['pernos','Pernos por placa','u','4'],['diamPerno','Diámetro de pernos','sel',DIAM,'1/2'],['largoPerno','Largo de cada perno','m','0.30'],['tuercas','Tuercas por perno','u','2'],['arandelas','Arandelas por perno','u','1'],['grua','Izaje con camión grúa','chk',false]]},
+ {id:'aluzinc',t:'Techo y cierre de aluzinc',i:ico('<path d="M4 36l28-20 28 20" fill="#f26b6b"/><path d="M10 33l22-15 22 15M16 29l16-11 16 11M4 36h56M52 36v18"/>'),
+  f:[['tipo','Trabajo','sel',[['techo','Cubierta de techo'],['cierre','Cierre lateral (pared)']],'techo'],['largo','Largo (o perímetro del cierre)','m'],['ancho','Ancho en planta con aleros (techo)','m'],['aguas','Tipo de techo','sel',[['1','Un agua'],['2','Dos aguas']],'1'],['pendiente','Pendiente (techo)','%','10'],
+     ['alto','Altura del cierre (pared)','m'],['aberturas','Aberturas a descontar (pared)','m²','0'],
+     ['sec','Remates y desagüe'],['canal','Canal de desagüe en los aleros (techo)','chk',true],['flashing','Cubrefalta / flashing','ml','0'],['bajantes','Bajantes pluviales de 4"','u','0'],['altBajante','Altura de cada bajante','m','3.00'],['andamio','Andamio tubular','chk',false]]},
  {id:'acera',t:'Acera de hormigón',i:ico('<path d="M4 40l18-14h38L42 40z" fill="#f26b6b"/><path d="M4 40v8h38l18-14v-8M42 40v8"/>'),
   f:[['largo','Largo','m'],['ancho','Ancho','m','1.20'],['espesor','Espesor','m','0.10'],['hormigon','Hormigón','sel',[['ind','Industrial 210 kg/cm²'],['obra','Hecho en obra']],'ind'],['dosif','Tipo de mezcla (si es en obra)','sel',DOS],['metodo','Método de mezclado (si es en obra)','sel',MET],['fibra','Fibra de polipropileno','chk',true]]},
  {id:'excavacion',t:'Excavación y relleno',i:ico('<path d="M4 22h56"/><path d="M14 22v24h36V22" fill="#f26b6b"/><path d="M40 10l10 12M46 8l8 10"/>'),

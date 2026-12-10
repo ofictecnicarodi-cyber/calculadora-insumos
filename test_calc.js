@@ -120,6 +120,18 @@ r=C.M.excavacion({largo:5,ancho:2,prof:1,estructura:2,suelo:'tierra',camion:6},C
   assert(Math.abs(vz.sin - vz.con) < 0.01 && vz.con > 0, 'mezclado exento de ITBIS');
   const rm = C.M.muro({ largo: 10, alto: 2.6, aberturas: 2, bloque: '6' }, S2), am = K.actividades('muro', { bloque: '6' }, rm, S2), bq = S2.bloques['6'];
   assert(am.some(a => a.cod === 'H006002' && Math.abs(a.cant - 24 / ((bq.L + bq.junta) * (bq.H + bq.junta))) < 1e-6), 'muro → bloques por unidad');
+  // v3.5 estructura liviana y aluzinc
+  const rmet = C.M.metalica({ largo: 12, ancho: 6, aguas: '1', pendiente: 10, altura: 3, voladizo: 0.5, sepP: 4, colPorPortico: 2, perfCol: 'g3x3-15', perfViga: 'g2x4-16', vigPiezas: 1, perfCor: 'g2x3-16', sepCor: 1, placaA: 20, placaB: 20, espPlaca: '1/4', pernos: 4, diamPerno: '1/2', largoPerno: 0.3, tuercas: 2, arandelas: 1 }, S2);
+  assert(Math.abs(C.PERFILES['g3x3-15'].kgm - 3.517) < 0.01, 'peso tubo 3×3" 1.5 mm');
+  assert(rmet.items.find(i => /3×3/.test(i.nombre)).comprar === 6 && rmet.items.find(i => /2×3/.test(i.nombre)).comprar === 18, 'piezas de columnas y correas');
+  const vmet = K.valorizar(rmet.items, {}); assert(vmet.falt === 0, 'estructura: todo con precio');
+  const mmet = K.manoObra(K.actividades('metalica', {}, rmet, S2), {}, 'a', 0); assert(mmet.pend === 0 && Math.abs(mmet.total - 12.38 * rmet.metrado.find(m => /^Acero/.test(m.nombre)).cant) < 0.01, 'MO herrería por libra');
+  const ralz = C.M.aluzinc({ tipo: 'techo', largo: 12, ancho: 7, aguas: '2', pendiente: 15, canal: true, flashing: 6, bajantes: 2, altBajante: 3 }, S2);
+  const area = 12 * 7 * Math.sqrt(1 + 0.15 * 0.15);
+  assert(Math.abs(ralz.items.find(i => /^Aluzinc/.test(i.nombre)).cant - area * 1.08152) < 1e-6 && ralz.items.find(i => /^Canal/.test(i.nombre)).cant === 24, 'aluzinc: lámina y canal');
+  assert(K.valorizar(ralz.items, {}).falt === 0, 'aluzinc: todo con precio');
+  const malz = K.manoObra(K.actividades('aluzinc', {}, ralz, S2), {}, 'a', 0); assert(Math.abs(malz.total - (area * 373.67 + 2 * 1777.24)) < 0.01, 'MO aluzinc y bajantes');
+  assert(K.precio('Plancha de acero (tola negra) 1/4" para placas base', 'lb').p === 27.12, 'precio tola por libra');
   assert(K.precio('Arena gruesa', 'm³', { 'arena gruesa|m³': { p: 1800 } }).p === 1800, 'precio del usuario manda');
   console.log('ok costos v3.4');
 }
