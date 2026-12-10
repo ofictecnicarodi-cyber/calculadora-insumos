@@ -10,7 +10,7 @@
   // Factores de esponjamiento (volumen suelto / volumen en banco), tabla de coeficientes de abundamiento
   var ESPONJ = { arena: 1.11, tierra: 1.25, arcilla: 1.43, roca: 1.50 };
 
-  var VERSION = '3.3';
+  var VERSION = '3.4';
   var DEFAULTS = {
     empresa: 'Constructora Rodi', telefono: '', responsable: '', logo: '',
     // desperdicios (fracción)
@@ -318,7 +318,7 @@
     acc.med('cer', 'Cerámica ' + Math.round(num(dims[0])) + ' × ' + Math.round(num(dims[1] || dims[0])) + ' cm (área neta)', 'm²', area, fmt(num(inp.largo), 2) + ' × ' + fmt(num(inp.ancho), 2));
     var nom = Math.round(pa * 100) + ' × ' + Math.round(pb * 100) + ' cm';
     acc.add('cer', 'Piezas de cerámica ' + nom, 'u', areaD / (pa * pb), 'ceil');
-    acc.add('caj', 'Cajas de cerámica (' + m2c + ' m²/caja)', 'caja', areaD / m2c, 'ceil');
+    acc.add('caj', 'Cajas de cerámica ' + nom + ' (' + m2c + ' m²/caja)', 'caja', areaD / m2c, 'ceil');
     var zml = num(inp.zocalo), zh = num(inp.zocaloAlto) / 100;
     if (zml > 0 && zh > 0) {
       acc.med('zoc', 'Zócalo de ' + fmt(zh * 100, 0) + ' cm', 'ml', zml);
@@ -523,6 +523,13 @@
     return acc.result();
   };
   var NOVEDADES = [
+    { v: '3.4', f: '2026-12-10', t: [
+      'Mano de obra completa: ya no queda ninguna actividad pendiente. Bloques de 4", 6" y 8" por unidad colocada y moldes de zapatas y vigas grandes (por cada 0.10 m) con rendimientos de ConstruCosto noviembre 2026, iguales a las Resoluciones CNS de albañiles y carpinteros.',
+      'Relleno compactado (RD$299.12/m³) e impermeabilización con lona (RD$242.00/m²) a destajo, con los precios de tu análisis AMAU (partidas 7.03 y 12.23). Puedes cambiarlos en «Rendimientos y jornales».',
+      'El hormigón hecho en obra se valora con el ligado y vaciado del subanálisis de Pescozón (a mano, con ligadora o con ligadora y winche); incluye la colocación, sin ITBIS.',
+      'Todos los insumos tienen precio: lona, primer, gas, andamios, compactador, camión, separadores y perfilería de sheetrock y plafón (tu APU de sheetrock), DensGlass (ConstruCosto), sheetrock antihumedad y alambre (Ochoa, 10/12/2026). La cerámica se valora por caja según su tamaño con los precios por m² de tus bases.',
+      'Dos partidas quedan «por confirmar» porque no tienen equivalente exacto: porcelanato 60 × 120 (se usa la de porcelanato hasta 60 × 60) y molde de zapata de columna (se usa la de moldes de muro por cara).'
+    ] },
     { v: '3.3', f: '2026-12-09', t: [
       'Precios: cada insumo muestra precio unitario con ITBIS, importe, fuente y fecha. Los precios de fábrica salen de las webs de Ochoa y Ferremix (09/12/2026) y, si ellas no venden el material (arena, grava, hormigón, acero, bloques), de ConstruCosto Santo Domingo (octubre 2026). Puedes cambiar cualquier precio en el resultado y queda guardado con la fecha.',
       'Mano de obra: cada trabajo cubicado trae sus actividades con el rendimiento por día y la cuadrilla de ConstruCosto (noviembre 2026), los días de trabajo, el personal asignado y el importe con los jornales de la Resolución CNS-04-2026 con cargas sociales (tu hoja de Pescozón/Fantino). Indica un plazo y la app reparte el trabajo en más cuadrillas.',

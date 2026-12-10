@@ -100,19 +100,27 @@ r=C.M.excavacion({largo:5,ancho:2,prof:1,estructura:2,suelo:'tierra',camion:6},C
   assert(ac.eq, 'acero en qq no se suma si hay varillas');
   const cem = v.lin.find(l => l.i.nombre === 'Cemento gris');
   assert(cem.pr.p === 540 && Math.abs(cem.imp - cem.i.comprar * 540) < 1e-6, 'precio cemento');
-  assert(Math.abs(v.sin * 1.18 - v.con) < 1e-6, 'ITBIS 18 %');
+  const ex = v.lin.filter(l => l.pr && l.pr.x).reduce((s, l) => s + l.imp, 0);
+  assert(ex > 0 && Math.abs((v.sin - ex) * 1.18 + ex - v.con) < 1e-6, 'ITBIS 18 % (mezclado exento)');
   const acts = K.actividades('columna', {}, rc);
-  assert(acts.some(a => a.cod === 'H050201') && acts.some(a => a.cod === 'VAC'), 'actividades columna');
+  assert(acts.some(a => a.cod === 'H050201') && !acts.some(a => a.cod === 'VAC'), 'actividades columna');
   const mo = K.manoObra([{ cod: 'H060209', cant: 56 }], {}, 'a', 0);
   // H060209: 28 m²/día, 1 T1 + 1 T3 + 1 AY + 1 TC → 4248.86+2978.81+2293.70+1952.47 = 11473.84/día; 56 m² = 2 días
   assert(Math.abs(mo.lin[0].dias - 2) < 1e-9 && Math.abs(mo.total - 2 * 11473.84) < 0.01, 'MO pañete');
   const mo2 = K.manoObra([{ cod: 'H060209', cant: 56 }], {}, 'a', 1);
   assert(mo2.lin[0].nb === 2 && mo2.pers.T1 === 2, 'plazo 1 día → 2 cuadrillas');
-  const p = K.manoObra([{ cod: 'BLQ', cant: 24 }], {}, 'a', 0);
-  assert(p.pend === 1 && p.total === 0, 'bloques pendiente');
-  const p2 = K.manoObra([{ cod: 'BLQ', cant: 30 }], { BLQ: { r: 15, br: '1 MA + 2 T1 + 2 AY' } }, 'a', 0);
-  assert(Math.abs(p2.total - 2 * (5353.73 + 2 * 4248.86 + 2 * 2293.70)) < 0.01, 'bloques con rendimiento del usuario');
+  const p = K.manoObra([{ cod: 'H006002', cant: 300 }], {}, 'a', 0);
+  assert(p.pend === 0 && Math.abs(p.lin[0].dias - 2) < 1e-9 && p.total > 0, 'bloques 6" por unidad (H006002, 150 u/día)');
+  const rl = K.manoObra([{ cod: 'REL', cant: 10 }, { cod: 'IMP', cant: 20 }], {}, 'a', 0);
+  assert(Math.abs(rl.total - (10 * 299.12 + 20 * 242)) < 0.01 && rl.pend === 0, 'destajo relleno y lona');
+  const rl2 = K.manoObra([{ cod: 'REL', cant: 10 }], { REL: { pu: 350 } }, 'a', 0);
+  assert(Math.abs(rl2.total - 3500) < 0.01, 'destajo con precio del usuario');
+  assert(Math.abs(K.precio('Cajas de cerámica 30 × 60 cm (1.44 m²/caja)', 'caja').p - 1437.16) < 0.01, 'precio caja cerámica');
+  const vz = K.valorizar([{ nombre: 'Mezclado a mano', und: 'm³', cant: 1, comprar: 1 }], {});
+  assert(Math.abs(vz.sin - vz.con) < 0.01 && vz.con > 0, 'mezclado exento de ITBIS');
+  const rm = C.M.muro({ largo: 10, alto: 2.6, aberturas: 2, bloque: '6' }, S2), am = K.actividades('muro', { bloque: '6' }, rm, S2), bq = S2.bloques['6'];
+  assert(am.some(a => a.cod === 'H006002' && Math.abs(a.cant - 24 / ((bq.L + bq.junta) * (bq.H + bq.junta))) < 1e-6), 'muro → bloques por unidad');
   assert(K.precio('Arena gruesa', 'm³', { 'arena gruesa|m³': { p: 1800 } }).p === 1800, 'precio del usuario manda');
-  console.log('ok costos v3.3');
+  console.log('ok costos v3.4');
 }
 console.log(fails? ('\nFALLAS: '+fails):'\nTodas las pruebas pasan'); process.exit(fails?1:0);
