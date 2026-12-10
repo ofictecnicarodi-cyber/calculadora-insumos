@@ -135,4 +135,21 @@ r=C.M.excavacion({largo:5,ancho:2,prof:1,estructura:2,suelo:'tierra',camion:6},C
   assert(K.precio('Arena gruesa', 'm³', { 'arena gruesa|m³': { p: 1800 } }).p === 1800, 'precio del usuario manda');
   console.log('ok costos v3.4');
 }
+{ // v3.6 lector de planos (DXF)
+  const assert = (c, m) => { if (c) console.log('OK   ' + m); else { fails++; console.log('FALLA ' + m); } };
+  const PL=require('./planos.js');
+  const d=['0','SECTION','2','HEADER','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','ENTITIES',
+   '0','LWPOLYLINE','8','LOSA','90','4','70','1','10','0','20','0','10','8000','20','0','10','8000','20','6000','10','0','20','6000',
+   '0','LINE','8','MUROS','10','4000','20','0','11','4000','21','6000',
+   '0','LWPOLYLINE','8','ARCO','90','2','70','1','10','0','20','0','42','1','10','2000','20','0','42','1',
+   '0','INSERT','8','COL','2','C1','10','0','20','0','0','INSERT','8','COL','2','C1','10','8000','20','0','0','INSERT','8','COL','67','1','2','C1','10','1','20','1',
+   '0','ENDSEC','0','EOF'].join('\n');
+  const r=PL.parseDXF(d);
+  assert(r.units===4,'unidades DXF mm');
+  assert(Math.abs(r.layers.LOSA.area-48e6)<1e-6 && Math.abs(r.layers.LOSA.len-28000)<1e-6,'área y perímetro de polilínea cerrada');
+  assert(Math.abs(r.layers.MUROS.len-6000)<1e-6,'longitud de línea');
+  assert(Math.abs(r.layers.ARCO.area-Math.PI*1e6)<1e-3 && Math.abs(r.layers.ARCO.len-2*Math.PI*1000)<1e-3,'arcos por bulge');
+  assert(r.layers.COL.blocks.C1===2,'conteo de bloques, sin espacio papel');
+  console.log('ok planos v3.6');
+}
 console.log(fails? ('\nFALLAS: '+fails):'\nTodas las pruebas pasan'); process.exit(fails?1:0);

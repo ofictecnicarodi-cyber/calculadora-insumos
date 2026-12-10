@@ -64,7 +64,7 @@
   // Tuercas y arandelas planas galvanizadas por diámetro de perno (web de Ochoa, 10/12/2026).
   var TUERCAS = { '1/2': [13.39, '02-48-0215', 18.21, '02-48-0961'], '5/8': [26.94, '02-48-0216', 37.85, '02-48-0278'], '3/4': [44.57, '02-48-0217', 53.61, '02-48-0279'], '1': [121.89, '02-48-0219', 95.65, '02-48-0281'] };
 
-  var VERSION = '3.5';
+  var VERSION = '3.6';
   var DEFAULTS = {
     empresa: 'Constructora Rodi', telefono: '', responsable: '', logo: '',
     // desperdicios (fracción)
@@ -673,6 +673,10 @@
     return acc.result();
   };
   var NOVEDADES = [
+    { v: '3.6', f: '2026-12-10', t: [
+      'Lector de planos: abre DXF (totales de longitud, área cerrada y bloques por capa, con ajuste a vértices), PDF (escala 1:N o calibración) e imágenes (calibración con una cota conocida).',
+      'Herramientas de medición por línea (ml), área (m² y perímetro) y conteo (u); cada medida o la suma de varias se envía al campo del módulo que elijas, reemplazando o sumando.'
+    ] },
     { v: '3.5', f: '2026-12-10', t: [
       'Nuevo módulo «Estructura liviana galvanizada» (marquesina, cobertizo o nave pequeña, a una o dos aguas): indicas los perfiles de columnas, vigas y correas, y la app calcula las piezas de 20\' (aprovechando recortes), las libras de acero, placas base, pernos, tuercas, arandelas, electrodos, anticorrosivo (solo acero negro), tornillos y horas de motosoldadora. Los consumos por libra y la mano de obra (RD$12.38/lb) salen de tu análisis Pescozón 10.01.',
       'Nuevo módulo «Techo y cierre de aluzinc»: lámina calibre 26 con traslapes, tornillos, sellador, remaches, caballete, canal con soportes, flashing y bajantes de 4". Consumos y precios de tus análisis Pescozón 10.02 y AMAU 27.02; mano de obra RD$373.67/m² y RD$1,777.24 por bajante.',

@@ -72,6 +72,7 @@ function home(){
  var s=S();
  return header('Calculadora de Insumos')+'<div class="hero"><h2>'+esc(s.empresa||'Mi empresa')+'</h2><p>Calcula los materiales de tu obra. Elige un cálculo.</p></div><div class="grid">'+
   MODS.map(function(m){return '<button class="tile" data-a="mod" data-id="'+m.id+'"><div class="ico">'+m.i+'</div><span class="btn-tile">'+esc(m.t)+'</span></button>';}).join('')+'</div>'+
+  '<div class="bar"><button class="btn" data-a="planos">📐 Lector de planos (DXF, PDF o imagen)</button></div>'+
   '<div class="bar"><button class="btn rosa" data-a="bases">Análisis de las bases ('+(window.BASES?BASES.length:0)+')</button></div>'+
   '<div class="bar"><button class="btn claro" data-a="precios">Precios de insumos</button><button class="btn claro" data-a="rendim">Rendimientos y jornales</button></div>'+
   '<div class="bar"><button class="btn claro" data-a="proyecto">Proyecto ('+st.proyecto.length+')</button><button class="btn claro" data-a="novedades">Novedades</button></div>'+
@@ -251,6 +252,7 @@ $app.addEventListener('click',function(e){
  else if(a==='bases')go({n:'bas'});
  else if(a==='basSel')go({n:'basd',i:+b.dataset.i});
  else if(a==='basCalc'){var ba=BASES[view.i],cq=document.getElementById('basc').value,dz=document.getElementById('basd').checked;st.basC=cq;st.basD=dz;save();var rr=C.M.analisisBase(ba,cq,dz,window.BASES_SUB);view={n:'res',titulo:ba.b+(ba.c?' '+ba.c:'')+' · '+ba.d+' · '+cq+' '+ba.u,bi:view.i,res:rr};render();window.scrollTo(0,0);}
+ else if(a==='planos'){if(window.Planos)Planos.open({mods:MODS,prefill:prefill});else toast('Lector de planos no disponible');}
  else if(a==='ajustes')go({n:'aj'});
  else if(a==='precios')go({n:'pre'});
  else if(a==='rendim')go({n:'ren'});
@@ -272,6 +274,7 @@ $app.addEventListener('click',function(e){
  else if(a==='backup'){descargar(JSON.stringify({app:'calculadora-insumos',version:C.VERSION,fecha:new Date().toISOString(),ajustes:st.ajustes,proyecto:st.proyecto,ult:st.ult,proyNombre:st.proyNombre,proyCliente:st.proyCliente,precios:st.precios,mo:st.mo,perMO:st.perMO},null,1),'respaldo_calculadora_'+new Date().toISOString().slice(0,10)+'.json','application/json');}
  else if(a==='reset'){st.ajustes={};save();render();toast('Valores restablecidos');}
 });
+function prefill(id,vals,sumar){var o=Object.assign({},st.ult[id]||{});Object.keys(vals).forEach(function(k){var prev=parseFloat(o[k]);o[k]=String(sumar&&!isNaN(prev)&&k!=='ancho'?Math.round((prev+vals[k])*1000)/1000:vals[k]);});st.ult[id]=o;save();go({n:'mod',id:id});var m=mod(id);toast('Medida enviada a '+(m?m.t:id)+(sumar?' (sumada)':''));setTimeout(function(){Object.keys(vals).forEach(function(k){var el=$app.querySelector('[name="'+k+'"]');if(el){el.classList.add('pl-flash');}});},50);}
 function csvTxt(){var rows=[];if(st.proyNombre)rows.push(['Proyecto',st.proyNombre]);if(st.proyCliente)rows.push(['Cliente',st.proyCliente]);
  var md=aggMed();if(md.length)rows=rows.concat([['Cubicación / metrado','Unidad','Cantidad','']]).concat(md.map(function(i){return [i.nombre,i.und,i.cant.toFixed(2),''];})).concat([['','','','']]);
  var vm=K.valorizar(agg(),st.precios),rm=K.manoObra(aggActs(),st.mo,st.perMO,+st.plazo||0);
