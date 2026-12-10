@@ -148,6 +148,8 @@ r=C.M.excavacion({largo:5,ancho:2,prof:1,estructura:2,suelo:'tierra',camion:6},C
   assert(m3.pend === 0 && Math.abs(m3.total - (4.56 * lb3 + 531.11 * hg)) < 0.01, 'MO herrería 10.03 + operador de grúa');
   const rz = C7.M.metalica(Object.assign({}, b, { perfCor: 'z6' }), S7), cz = rz.items.find(i => /tipo Z/.test(i.nombre));
   assert(cz && cz.und === 'pie' && K7.valorizar(rz.items, {}).falt === 0, 'correa Z por pie con precio');
+  const rz0 = C7.M.metalica(Object.assign({}, b, { perfCor: 'z6', grua: false }), S7), rzg = C7.M.metalica(Object.assign({}, b, { perfCor: 'g2x3-16', grua: false }), S7);
+  assert(rz0.metrado.find(m => /^Acero/.test(m.nombre)).cant > 1000, 'correa Z entra en la libra de acero con 2.66 lb/pie');
   console.log('ok estructura v3.7');
 }
 { // v3.6 lector de planos (DXF)

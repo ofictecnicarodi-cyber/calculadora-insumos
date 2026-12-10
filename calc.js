@@ -68,7 +68,7 @@
   var ESPARRAGOS = { '3/8': [116.61, '02-47-4240'], '1/2': [223.35, '02-47-4242'], '5/8': [352.63, '02-47-4244'], '3/4': [474.80, '02-47-4245'], '1': [1019.64, '02-47-4247'] };
   var ESP_M = 1.8288; // 6 pies
   // Correa galvanizada tipo Z 6" × 1/16" (Metaldom: espesor 1.55 mm), Ochoa 04-78-0204, RD$132.90 por pie (10/12/2026)
-  var CORREA_Z = { n: 'Correa galvanizada tipo Z 6" × 1/16" (1.55 mm)', cod: '04-78-0204', p: 132.90 };
+  var CORREA_Z = { n: 'Correa galvanizada tipo Z 6" × 1/16" (1.55 mm)', cod: '04-78-0204', p: 132.90, lbPie: 2.66 }; // 4.72 kg/m × 1.55/1.85 = 3.955 kg/m = 2.66 lb/pie
   var VERSION = '3.7';
   var DEFAULTS = {
     empresa: 'Constructora Rodi', telefono: '', responsable: '', logo: '',
@@ -549,7 +549,9 @@
       var mlz = lineas * largo, pies = up(mlz / 0.3048 - 1e-9), pz6 = num(inp.pesoZ);
       acc.add('corZ', CORREA_Z.n, 'pie', pies, 'ceil');
       acc.note('Correas Z: ' + lineas + ' líneas × ' + fmt(largo, 2) + ' m = ' + fmt(mlz, 2) + ' ml = ' + pies + ' pies (se vende por pie; no incluye traslapes sobre los pórticos).');
-      if (pz6 > 0) sum({ lb: pies * pz6, galv: true }); else acc.assume('Peso de la correa Z por confirmar: ni Ochoa ni Metaldom publican las alas ni el peso. Indícalo en «Peso de la correa Z» para incluirla en la libra de acero y en la mano de obra de herrería.');
+      var pzUsado = pz6 > 0 ? pz6 : CORREA_Z.lbPie;
+      sum({ lb: pies * pzUsado, galv: true });
+      acc.note('Peso de la correa Z: ' + fmt(pzUsado, 2) + ' lb/pie' + (pz6 > 0 ? ' (indicado por ti).' : ' (aprobado 10/12/2026): Ternium polín Z 6½" calibre 15, 4.72 kg/m con 1.85 mm, llevado al espesor de 1.55 mm de Metaldom = 3.955 kg/m. Se tomó el peralte de 6½", del lado favorable. Si el proveedor te da el peso real, escríbelo en «Peso de la correa Z».'));
     } else if (lineas > 0 && largo > 0) { var P = PERFILES[inp.perfCor]; if (P) { var mlc = lineas * largo, pzc = up(mlc / PIEZA_M), kgc = mlc * P.kgm; acc.add('pf' + inp.perfCor, P.n, 'u', pzc, 'ceil'); acc.note('Correas: ' + lineas + ' líneas × ' + fmt(largo, 2) + ' m = ' + fmt(mlc, 2) + ' ml (empalmadas) → ' + pzc + ' pieza(s) de 20\'; ' + fmt(kgc * 2.20462, 1) + ' lb.'); sum({ lb: kgc * 2.20462, galv: P.galv }); } }
     // placas base y pernos
     var nCol = (!dos && cpp === 2) ? nP * 2 : nP * cpp, T = TOLAS[inp.espPlaca];
@@ -696,7 +698,8 @@
     { v: '3.7', f: '2026-12-10', t: [
       'Estructura liviana: puedes elegir la base de rendimiento de herrería. Pescozón 10.01 es la estructura de cubierta con correas tubulares. Pescozón 10.03 son columnas tubulares HG, más liviana en soldadura y equipo.',
       'Los pernos de anclaje se cubican en tornillos espárrago de 6\' por diámetro (Ochoa) y se ve cuántos pernos salen de cada espárrago.',
-      'Correa Z galvanizada 6" × 1/16" (Ochoa, por pie) como opción de correas.',
+      'Correa Z galvanizada 6" × 1/16" (Ochoa, por pie) como opción de correas, con peso de 2.66 lb/pie (aprobado) y opción de escribir el peso real del proveedor.',
+      'Mano de obra de cubierta de aluzinc de Pescozón 10.02 (RD$373.67/m²) aprobada.',
       'Pintura de acabado (esmalte y thinner, Pescozón 10.03) opcional, y operador de la grúa incluido en la mano de obra cuando hay izaje.'
     ] },
     { v: '3.6', f: '2026-12-10', t: [

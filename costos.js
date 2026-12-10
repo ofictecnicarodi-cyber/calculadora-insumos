@@ -29,7 +29,7 @@
     HE3: { d: 'Fabricación e instalación de estructura metálica liviana (herrería y soldadura)', u: 'lb', pu: 4.56, f: 'Análisis Pescozón, partida 10.03: mano de obra de herrería y soldadura RD$45,955.26 ÷ 10,085.65 lb' },
     OG1: { d: 'Operador del camión grúa', u: 'hr', pu: 579.39, f: 'Análisis Pescozón, partida 10.01: operador de equipo RD$20,002.27 ÷ 34.523 h de grúa' },
     OG3: { d: 'Operador del camión grúa', u: 'hr', pu: 531.11, f: 'Análisis Pescozón, partida 10.03: operador de equipo RD$3,730.50 ÷ 7.024 h de grúa' },
-    ALZ: { d: 'Instalación de cubierta de aluzinc (incluye caballete, canal y flashing)', u: 'm²', pu: 373.67, f: 'Análisis Pescozón, partida 10.02: única mano de obra de la partida de cubierta (en la base está rotulada «instalación de puertas y ventanas»)' },
+    ALZ: { d: 'Instalación de cubierta de aluzinc (incluye caballete, canal y flashing)', u: 'm²', pu: 373.67, f: 'Análisis Pescozón, partida 10.02: única mano de obra de la partida de cubierta (en la base está rotulada «instalación de puertas y ventanas»); aprobada 10/12/2026' },
     BAJ: { d: 'Instalación de bajante pluvial de 4"', u: 'ud', pu: 1777.24, f: 'Análisis AMAU, partida 27.02: mano de obra por bajante' },
     REL: { d: 'Regado, nivelado y compactado de relleno', u: 'm³', pu: 299.12, f: 'Análisis AMAU, partida 7.03: operador de compactador 0.07 día × 1,638.92 + traslado 0.06 día × 1,418.42 + regado 0.07 día × 1,418.42' },
     IMP: { d: 'Impermeabilización con lona asfáltica (barrido, primer e instalación)', u: 'm²', pu: 242, f: 'Análisis AMAU, partida 12.23: barrido 22 + aplicación de primer 35 + instalación de lona 185 por m²' }
