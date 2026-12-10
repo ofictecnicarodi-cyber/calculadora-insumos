@@ -135,6 +135,21 @@ r=C.M.excavacion({largo:5,ancho:2,prof:1,estructura:2,suelo:'tierra',camion:6},C
   assert(K.precio('Arena gruesa', 'm³', { 'arena gruesa|m³': { p: 1800 } }).p === 1800, 'precio del usuario manda');
   console.log('ok costos v3.4');
 }
+{ // v3.7 puntos validados de estructura liviana
+  const assert = (c, m) => { if (c) console.log('OK   ' + m); else { fails++; console.log('FALLA ' + m); } };
+  const C7 = require('./calc.js'), K7 = require('./costos.js'), S7 = C7.settings({});
+  const b = { largo: 12, ancho: 6, aguas: '2', pendiente: 15, altura: 3, sepP: 4, colPorPortico: 2, perfCol: 'g3x3-15', perfViga: 'g2x4-16', perfCor: 'g2x3-16', sepCor: 1, placaA: 20, placaB: 20, espPlaca: '1/4', pernos: 4, diamPerno: '5/8', largoPerno: 0.30, tuercas: 2, arandelas: 1, grua: true };
+  const r1 = C7.M.metalica(b, S7), e = r1.items.find(i => /espárrago/.test(i.nombre));
+  assert(e && e.comprar === 6, 'pernos: 32 pernos de 0.30 m → 6 espárragos de 6\'');
+  assert(K7.precio(e.nombre, 'u').p === 352.63, 'precio espárrago 5/8" Ochoa');
+  const i3 = Object.assign({}, b, { baseHer: 'p1003' }), r3 = C7.M.metalica(i3, S7), lb3 = r3.metrado.find(m => /^Acero/.test(m.nombre)).cant;
+  assert(Math.abs(r3.items.find(i => i.nombre === 'Motosoldadora').cant - lb3 * 28.09599772 / 10085.65) < 1e-9, 'motosoldadora base Pescozón 10.03');
+  const m3 = K7.manoObra(K7.actividades('metalica', i3, r3, S7), {}, 'a', 0), hg = r3.metrado.find(m => /^Izaje/.test(m.nombre)).cant;
+  assert(m3.pend === 0 && Math.abs(m3.total - (4.56 * lb3 + 531.11 * hg)) < 0.01, 'MO herrería 10.03 + operador de grúa');
+  const rz = C7.M.metalica(Object.assign({}, b, { perfCor: 'z6' }), S7), cz = rz.items.find(i => /tipo Z/.test(i.nombre));
+  assert(cz && cz.und === 'pie' && K7.valorizar(rz.items, {}).falt === 0, 'correa Z por pie con precio');
+  console.log('ok estructura v3.7');
+}
 { // v3.6 lector de planos (DXF)
   const assert = (c, m) => { if (c) console.log('OK   ' + m); else { fails++; console.log('FALLA ' + m); } };
   const PL=require('./planos.js');

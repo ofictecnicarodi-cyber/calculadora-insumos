@@ -64,7 +64,12 @@
   // Tuercas y arandelas planas galvanizadas por diámetro de perno (web de Ochoa, 10/12/2026).
   var TUERCAS = { '1/2': [13.39, '02-48-0215', 18.21, '02-48-0961'], '5/8': [26.94, '02-48-0216', 37.85, '02-48-0278'], '3/4': [44.57, '02-48-0217', 53.61, '02-48-0279'], '1': [121.89, '02-48-0219', 95.65, '02-48-0281'] };
 
-  var VERSION = '3.6';
+  // Tornillo espárrago (varilla roscada) de 6' para pernos de anclaje: [precio con ITBIS, código Ochoa], 10/12/2026
+  var ESPARRAGOS = { '3/8': [116.61, '02-47-4240'], '1/2': [223.35, '02-47-4242'], '5/8': [352.63, '02-47-4244'], '3/4': [474.80, '02-47-4245'], '1': [1019.64, '02-47-4247'] };
+  var ESP_M = 1.8288; // 6 pies
+  // Correa galvanizada tipo Z 6" × 1/16" (Metaldom: espesor 1.55 mm), Ochoa 04-78-0204, RD$132.90 por pie (10/12/2026)
+  var CORREA_Z = { n: 'Correa galvanizada tipo Z 6" × 1/16" (1.55 mm)', cod: '04-78-0204', p: 132.90 };
+  var VERSION = '3.7';
   var DEFAULTS = {
     empresa: 'Constructora Rodi', telefono: '', responsable: '', logo: '',
     // desperdicios (fracción)
@@ -113,6 +118,8 @@
     // Pescozón 10.01 (estructura de techo): 32,049.3 lb de perfiles con 763.123 lb de electrodos, 28 gl de anticorrosivo,
     // 600 tornillos autoperforantes, 363.98 h de motosoldadora y 34.52 h de camión grúa.
     metal: { baseLb: 32049.3, electrodo: 763.123, pintura: 28, tornillos: 600, soldadoraHr: 363.9831912, gruaHr: 34.52304141 },
+    // Pescozón 10.03 (columnas de tubo HG 6" SCH-40): peso = 154.017 m × 28.26 kg/m (ASTM A53) + 24 placas 12"×12"×1/2" (20.42 lb) = 10,085.65 lb
+    metal3: { baseLb: 10085.65, electrodo: 90, pintura: 8, esmalte: 6, thinner: 2, soldadoraHr: 28.09599772, gruaHr: 7.023999429 },
     // Pescozón 10.02 (cubierta de aluzinc), consumos por m² de techo; soporte de canal = 0.144847 ud por 0.0965644 ml de canal (1.5 ud/ml).
     // AMAU 27.02 bajante pluvial de 4": por bajante 0.5 tubo de 20', 2 codos, 3 abrazaderas, 0.05 de cemento PVC y 0.13 gl de pintura epóxica.
     aluzinc: { lamina: 1.08152, tornillos: 7, sellador: 0.0289693, remache: 0.00482822, soporteCanal: 1.5, andamio: 0.6564403989,
@@ -538,7 +545,12 @@
     sum(addPerfil(acc, inp.perfViga, nP * vpp * nf, fald, 'Vigas (' + vpp + ' perfil(es) por viga, ' + nf + ' faldón(es))'));
     // correas a lo largo de la nave
     var sc = num(inp.sepCor), lineas = sc > 0 ? (up(fald / sc - 1e-9) + 1) * nf : 0;
-    if (lineas > 0 && largo > 0) { var P = PERFILES[inp.perfCor]; if (P) { var mlc = lineas * largo, pzc = up(mlc / PIEZA_M), kgc = mlc * P.kgm; acc.add('pf' + inp.perfCor, P.n, 'u', pzc, 'ceil'); acc.note('Correas: ' + lineas + ' líneas × ' + fmt(largo, 2) + ' m = ' + fmt(mlc, 2) + ' ml (empalmadas) → ' + pzc + ' pieza(s) de 20\'; ' + fmt(kgc * 2.20462, 1) + ' lb.'); sum({ lb: kgc * 2.20462, galv: P.galv }); } }
+    if (lineas > 0 && largo > 0 && inp.perfCor === 'z6') {
+      var mlz = lineas * largo, pies = up(mlz / 0.3048 - 1e-9), pz6 = num(inp.pesoZ);
+      acc.add('corZ', CORREA_Z.n, 'pie', pies, 'ceil');
+      acc.note('Correas Z: ' + lineas + ' líneas × ' + fmt(largo, 2) + ' m = ' + fmt(mlz, 2) + ' ml = ' + pies + ' pies (se vende por pie; no incluye traslapes sobre los pórticos).');
+      if (pz6 > 0) sum({ lb: pies * pz6, galv: true }); else acc.assume('Peso de la correa Z por confirmar: ni Ochoa ni Metaldom publican las alas ni el peso. Indícalo en «Peso de la correa Z» para incluirla en la libra de acero y en la mano de obra de herrería.');
+    } else if (lineas > 0 && largo > 0) { var P = PERFILES[inp.perfCor]; if (P) { var mlc = lineas * largo, pzc = up(mlc / PIEZA_M), kgc = mlc * P.kgm; acc.add('pf' + inp.perfCor, P.n, 'u', pzc, 'ceil'); acc.note('Correas: ' + lineas + ' líneas × ' + fmt(largo, 2) + ' m = ' + fmt(mlc, 2) + ' ml (empalmadas) → ' + pzc + ' pieza(s) de 20\'; ' + fmt(kgc * 2.20462, 1) + ' lb.'); sum({ lb: kgc * 2.20462, galv: P.galv }); } }
     // placas base y pernos
     var nCol = (!dos && cpp === 2) ? nP * 2 : nP * cpp, T = TOLAS[inp.espPlaca];
     if (T && nCol > 0 && num(inp.placaA) > 0 && num(inp.placaB) > 0) {
@@ -548,18 +560,26 @@
     }
     var np = Math.round(num(inp.pernos)), dp = String(inp.diamPerno), lp = num(inp.largoPerno);
     if (nCol > 0 && np > 0 && DB[dp] && lp > 0) {
-      var nPer = nCol * np, lbPe = nPer * lp * Math.PI * DB[dp] * DB[dp] / 4 * 7850 * 2.20462;
-      acc.add('perno' + dp, 'Pernos de anclaje ø ' + dp + '"', 'lb', lbPe); lb += lbPe; lbNegro += lbPe;
-      acc.note('Pernos: ' + nPer + ' × ' + fmt(lp, 2) + ' m de ø ' + dp + '" = ' + fmt(lbPe, 1) + ' lb.');
+      var nPer = nCol * np, lbPe = nPer * lp * Math.PI * DB[dp] * DB[dp] / 4 * 7850 * 2.20462, ES = ESPARRAGOS[dp];
+      if (ES) {
+        var porPza = Math.floor(ESP_M / lp + 1e-9), pzE = porPza > 0 ? up(nPer / porPza) : up(nPer * lp / ESP_M);
+        acc.add('esp' + dp, 'Tornillo espárrago (varilla roscada) ø ' + dp + '" × 6\' para pernos de anclaje', 'u', pzE, 'ceil');
+        acc.note('Pernos: ' + nPer + ' × ' + fmt(lp, 2) + ' m de ø ' + dp + '"' + (porPza > 0 ? ' → ' + porPza + ' perno(s) por espárrago de 6\' (1.83 m) → ' + pzE + ' espárrago(s)' : ' → empalmados') + '; ' + fmt(lbPe, 1) + ' lb.');
+      } else acc.add('perno' + dp, 'Pernos de anclaje ø ' + dp + '"', 'lb', lbPe);
+      lb += lbPe; lbNegro += lbPe;
       var tu = TUERCAS[dp]; if (tu) { acc.add('tue' + dp, 'Tuercas hexagonales galvanizadas ' + dp + '"', 'u', nPer * Math.max(0, num(inp.tuercas)), 'ceil'); acc.add('ara' + dp, 'Arandelas planas galvanizadas ' + dp + '"', 'u', nPer * Math.max(0, num(inp.arandelas)), 'ceil'); }
     }
-    // consumibles y equipos (proporción del análisis Pescozón 10.01 por libra de acero)
-    acc.add('ele', 'Electrodos E-6013', 'lb', lb * MT.electrodo / MT.baseLb);
-    if (lbNegro > 0) acc.add('ant', 'Pintura anticorrosiva', 'gl', lbNegro * MT.pintura / MT.baseLb, 'ceil');
+    // consumibles y equipos por libra de acero, según la base elegida
+    var b3 = inp.baseHer === 'p1003', B = b3 ? S.metal3 : MT, bn = b3 ? 'Pescozón 10.03 (columnas tubulares HG)' : 'Pescozón 10.01 (estructura de cubierta con correas tubulares)';
+    acc.add('ele', 'Electrodos E-6013', 'lb', lb * B.electrodo / B.baseLb);
+    if (lbNegro > 0) acc.add('ant', 'Pintura anticorrosiva', 'gl', lbNegro * B.pintura / B.baseLb, 'ceil');
+    if (inp.acabado) { var M3 = S.metal3; acc.add('esm', 'Pintura esmalte de acabado', 'gl', lb * M3.esmalte / M3.baseLb, 'ceil'); acc.add('thi', 'Diluyente / thinner', 'gl', lb * M3.thinner / M3.baseLb, 'ceil'); }
     acc.add('tap', 'Tornillos autoperforantes con arandela', 'u', lb * MT.tornillos / MT.baseLb, 'ceil');
-    acc.add('msd', 'Motosoldadora', 'hr', lb * MT.soldadoraHr / MT.baseLb);
-    if (inp.grua) acc.add('gru', 'Camión grúa / canasto', 'hr', lb * MT.gruaHr / MT.baseLb);
-    acc.note('Consumibles por libra de acero (Pescozón 10.01, ' + fmt(MT.baseLb, 1) + ' lb): electrodos ' + fmt(MT.electrodo / MT.baseLb, 4) + ' lb/lb, anticorrosivo ' + fmt(MT.pintura / MT.baseLb, 6) + ' gl/lb (solo acero negro), tornillos ' + fmt(MT.tornillos / MT.baseLb, 4) + ' u/lb, motosoldadora ' + fmt(MT.soldadoraHr / MT.baseLb, 5) + ' h/lb' + (inp.grua ? ', grúa ' + fmt(MT.gruaHr / MT.baseLb, 5) + ' h/lb' : '') + '.');
+    acc.add('msd', 'Motosoldadora', 'hr', lb * B.soldadoraHr / B.baseLb);
+    var hg = inp.grua ? lb * B.gruaHr / B.baseLb : 0;
+    if (hg > 0) { acc.add('gru', 'Camión grúa / canasto', 'hr', hg); acc.med('hgr', 'Izaje con camión grúa (horas)', 'hr', hg); }
+    acc.note('Consumibles por libra de acero (' + bn + ', ' + fmt(B.baseLb, 2) + ' lb): electrodos ' + fmt(B.electrodo / B.baseLb, 5) + ' lb/lb, anticorrosivo ' + fmt(B.pintura / B.baseLb, 6) + ' gl/lb (solo acero negro), motosoldadora ' + fmt(B.soldadoraHr / B.baseLb, 6) + ' h/lb' + (inp.grua ? ', grúa ' + fmt(B.gruaHr / B.baseLb, 6) + ' h/lb' : '') + '. Tornillos ' + fmt(MT.tornillos / MT.baseLb, 4) + ' u/lb (Pescozón 10.01).' + (inp.acabado ? ' Esmalte ' + fmt(S.metal3.esmalte / S.metal3.baseLb, 6) + ' y thinner ' + fmt(S.metal3.thinner / S.metal3.baseLb, 6) + ' gl/lb (Pescozón 10.03).' : ''));
+    if (b3) acc.note('Peso de la base Pescozón 10.03: 154.017 m de tubo HG 6" SCH-40 × 28.26 kg/m (peso nominal ASTM A53) = 9,595.66 lb + 24 placas 12"×12"×1/2" × 20.42 lb = 489.99 lb.');
     acc.med('por', 'Pórticos', 'ud', nP, sep > 0 ? fmt(largo, 2) + ' ÷ ' + fmt(sep, 2) + ' + 1' : '');
     acc.med('lbE', 'Acero de la estructura (peso)', 'lb', lb);
     acc.assume('La app no diseña la estructura: cubica los perfiles que indiques. Verifica secciones y separaciones con el cálculo estructural.');
@@ -673,6 +693,12 @@
     return acc.result();
   };
   var NOVEDADES = [
+    { v: '3.7', f: '2026-12-10', t: [
+      'Estructura liviana: puedes elegir la base de rendimiento de herrería. Pescozón 10.01 es la estructura de cubierta con correas tubulares. Pescozón 10.03 son columnas tubulares HG, más liviana en soldadura y equipo.',
+      'Los pernos de anclaje se cubican en tornillos espárrago de 6\' por diámetro (Ochoa) y se ve cuántos pernos salen de cada espárrago.',
+      'Correa Z galvanizada 6" × 1/16" (Ochoa, por pie) como opción de correas.',
+      'Pintura de acabado (esmalte y thinner, Pescozón 10.03) opcional, y operador de la grúa incluido en la mano de obra cuando hay izaje.'
+    ] },
     { v: '3.6', f: '2026-12-10', t: [
       'Lector de planos: abre DXF (totales de longitud, área cerrada y bloques por capa, con ajuste a vértices), PDF (escala 1:N o calibración) e imágenes (calibración con una cota conocida).',
       'Herramientas de medición por línea (ml), área (m² y perímetro) y conteo (u); cada medida o la suma de varias se envía al campo del módulo que elijas, reemplazando o sumando.'
@@ -717,6 +743,6 @@
     { v: '1.0', f: '2026-11-26', t: ['Primera versión: muro, hormigón, columnas, vigas, losa, pintura y cerámica.'] }
   ];
 
-  root.Calc = { PERFILES: PERFILES, TOLAS: TOLAS, TUERCAS: TUERCAS, PIEZA_M: PIEZA_M, M: M, ESPONJ: ESPONJ, DB: DB, VERSION: VERSION, NOVEDADES: NOVEDADES, DEFAULTS: DEFAULTS, settings: settings, REBAR: REBAR, QQ_KG: QQ_KG, GAL_L: GAL_L, num: num, fmt: fmt, merge: merge, clone: clone };
+  root.Calc = { ESPARRAGOS: ESPARRAGOS, CORREA_Z: CORREA_Z, PERFILES: PERFILES, TOLAS: TOLAS, TUERCAS: TUERCAS, PIEZA_M: PIEZA_M, M: M, ESPONJ: ESPONJ, DB: DB, VERSION: VERSION, NOVEDADES: NOVEDADES, DEFAULTS: DEFAULTS, settings: settings, REBAR: REBAR, QQ_KG: QQ_KG, GAL_L: GAL_L, num: num, fmt: fmt, merge: merge, clone: clone };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Calc;
 })(typeof window !== 'undefined' ? window : globalThis);
