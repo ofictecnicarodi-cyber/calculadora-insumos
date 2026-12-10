@@ -528,7 +528,7 @@
       'Relleno compactado (RD$299.12/m³) e impermeabilización con lona (RD$242.00/m²) a destajo, con los precios de tu análisis AMAU (partidas 7.03 y 12.23). Puedes cambiarlos en «Rendimientos y jornales».',
       'El hormigón hecho en obra se valora con el ligado y vaciado del subanálisis de Pescozón (a mano, con ligadora o con ligadora y winche); incluye la colocación, sin ITBIS.',
       'Todos los insumos tienen precio: lona, primer, gas, andamios, compactador, camión, separadores y perfilería de sheetrock y plafón (tu APU de sheetrock), DensGlass (ConstruCosto), sheetrock antihumedad y alambre (Ochoa, 10/12/2026). La cerámica se valora por caja según su tamaño con los precios por m² de tus bases.',
-      'Dos partidas quedan «por confirmar» porque no tienen equivalente exacto: porcelanato 60 × 120 (se usa la de porcelanato hasta 60 × 60) y molde de zapata de columna (se usa la de moldes de muro por cara).'
+      'Partidas aprobadas sin equivalente exacto: porcelanato 60 × 120 (se usa la de porcelanato hasta 60 × 60) y molde de zapata de columna (se usa la de moldes de muro por cara).'
     ] },
     { v: '3.3', f: '2026-12-09', t: [
       'Precios: cada insumo muestra precio unitario con ITBIS, importe, fuente y fecha. Los precios de fábrica salen de las webs de Ochoa y Ferremix (09/12/2026) y, si ellas no venden el material (arena, grava, hormigón, acero, bloques), de ConstruCosto Santo Domingo (octubre 2026). Puedes cambiar cualquier precio en el resultado y queda guardado con la fecha.',

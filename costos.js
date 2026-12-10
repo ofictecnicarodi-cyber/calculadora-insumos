@@ -393,7 +393,7 @@
       add('H040106', qq);
     }
     else if (id === 'zapataMuro') { var lz = mdv(res, /^zapata de muro \(longitud\)/), ez = n(inp.espesor); add('H040110', lz); if (ez <= 0.40) add('H050601', lz, 'Moldes de zapata hasta 0.40 m de altura, por ml'); else if (ez <= 0.50) add('H050602', lz); else if (ez <= 0.60) add('H050603', lz); else add('H050610', lz * 2 * ez / 0.10, 'Altura ' + ez + ' m ÷ 0.10 × 2 caras'); }
-    else if (id === 'zapataCol') { var ae = mdv(res, /^encofrado/); add('H040106', qq); add('H050501', ae, PC + ' (moldes de muro por cara)', true); add('H050502', ae, PC + ' (moldes de muro por cara)', true); }
+    else if (id === 'zapataCol') { var ae = mdv(res, /^encofrado/); add('H040106', qq); add('H050501', ae, 'Moldes de muro por cara, aplicado a zapata (aprobado 10/12/2026)'); add('H050502', ae, 'Moldes de muro por cara, aplicado a zapata (aprobado 10/12/2026)'); }
     else if (id === 'columna') { var lc = mdv(res, /^longitud de columnas/), ec = encCol(Math.max(n(inp.b), n(inp.h))); add('H040102', lc, 'Partida para columnas hasta 6 varillas de 1/2"'); add(ec[0], lc); add(ec[1], lc); add('H050901', mdv(res, /^encofrado/)); }
     else if (id === 'viga') { var lv = mdv(res, /^longitud de vigas/), b = n(inp.b), h = n(inp.h); add('H040103', lv, 'Partida para vigas hasta 0.20 × 0.40 m'); if (b <= 0.20 && h <= 0.50) add(h <= 0.30 ? 'H050605' : h <= 0.40 ? 'H050606' : 'H050607', lv); else { add('H050609', lv * b / 0.10, 'Fondo ' + b + ' m ÷ 0.10'); add('H050610', lv * 2 * h / 0.10, 'Altura ' + h + ' m ÷ 0.10 × 2 caras'); } add('H050902', mdv(res, /^encofrado/)); }
     else if (id === 'losa') { add('H040106', qq); add('H050701', mdv(res, /^encofrado de fondo/), 'Falso piso hasta 2.75 m de altura'); add('H050903', mdv(res, /^encofrado de fondo/)); }
@@ -404,7 +404,7 @@
     else if (id === 'techo') { add('H100101', mdv(res, /^fino de techo/), 'Sin incluir subida de materiales'); add('IMP', mdv(res, /^impermeabilizacion/)); }
     else if (id === 'acera') add('H190110', mdv(res, /^hormigon .*volumen neto/) || n(inp.largo) * n(inp.ancho) * (n(inp.espesor) || 0.10), 'Incluye colocación del hormigón (acera de 10 cm)');
     else if (id === 'excavacion') { var su = inp.suelo || 'tierra'; add(su === 'roca' ? 'H030103' : 'H030101', mdv(res, /^excavacion/), su === 'roca' ? '' : 'Excavación a mano en tierra'); add('REL', mdv(res, /^relleno/)); }
-    else if (id === 'ceramica') { var pz = String(inp.pieza || '40'), ac = mdv(res, /^(piso|ceramica|area)/); if (!ac) ac = n(inp.largo) * n(inp.ancho); var big = pz === '60x120', porc = /^(45|50|60|20x60|30x60)$/.test(pz); if (big) add('H090115', ac, PC + ' (porcelanato hasta 60 × 60 aplicado a 60 × 120)', true); else add(porc ? 'H090115' : 'H090104', ac); add(porc || big ? 'H090206' : 'H090202', mdv(res, /^zocalo/)); }
+    else if (id === 'ceramica') { var pz = String(inp.pieza || '40'), ac = mdv(res, /^(piso|ceramica|area)/); if (!ac) ac = n(inp.largo) * n(inp.ancho); var big = pz === '60x120', porc = /^(45|50|60|20x60|30x60)$/.test(pz); if (big) add('H090115', ac, 'Partida de porcelanato hasta 60 × 60, aplicada a 60 × 120 (aprobado 10/12/2026)'); else add(porc ? 'H090115' : 'H090104', ac); add(porc || big ? 'H090206' : 'H090202', mdv(res, /^zocalo/)); }
     return L;
   };
   // Valoriza las actividades. per = 'a'|'b'; mo = ajustes del usuario; plazo = días deseados (0 = 1 brigada).
